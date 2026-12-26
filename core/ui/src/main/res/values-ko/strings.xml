@@ -348,4 +348,6 @@
     <string name="clear_all">모두 지우기</string>
     <string name="decoder_mode_auto">자동</string>
     <string name="settings_description">앱 환경설정</string>
+    <string name="more">더보기</string>
+    <string name="history">기록</string>
 </resources>

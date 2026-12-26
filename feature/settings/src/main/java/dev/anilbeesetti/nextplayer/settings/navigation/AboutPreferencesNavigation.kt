@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings.navigation
 
 import androidx.compose.runtime.SideEffect
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -10,6 +9,8 @@ import dev.anilbeesetti.nextplayer.settings.screens.about.AboutPreferencesViewMo
 import dev.anilbeesetti.nextplayer.settings.screens.about.LibrariesScreen
 import dev.anilbeesetti.nextplayer.settings.screens.about.LibrariesViewModel
 import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Serializable
 object AboutPreferencesRoute : NavKey
@@ -18,11 +19,11 @@ object AboutPreferencesRoute : NavKey
 object LibrariesRoute : NavKey
 
 fun NavBackStack<NavKey>.navigateToAboutPreferences() {
-    add(AboutPreferencesRoute)
+    add(element = AboutPreferencesRoute)
 }
 
 fun NavBackStack<NavKey>.navigateToLibraries() {
-    add(LibrariesRoute)
+    add(element = LibrariesRoute)
 }
 
 fun EntryProviderScope<NavKey>.aboutPreferencesEntry(
@@ -30,9 +31,12 @@ fun EntryProviderScope<NavKey>.aboutPreferencesEntry(
     onNavigateUp: () -> Unit,
 ) {
     entry<AboutPreferencesRoute> {
-        val output = AboutPreferencesViewModel.Output(navigateUp = onNavigateUp, openLibraries = onLibrariesClick)
-        val viewModel = hiltViewModel<AboutPreferencesViewModel, AboutPreferencesViewModel.Factory>(
-            creationCallback = { factory -> factory.create(output = output) },
+        val output = AboutPreferencesViewModel.Output(
+            navigateUp = onNavigateUp,
+            openLibraries = onLibrariesClick,
+        )
+        val viewModel = koinViewModel<AboutPreferencesViewModel>(
+            parameters = { parametersOf(output) },
         )
         SideEffect { viewModel.output = output }
         AboutPreferencesScreen(viewModel = viewModel)
@@ -42,8 +46,8 @@ fun EntryProviderScope<NavKey>.aboutPreferencesEntry(
 fun EntryProviderScope<NavKey>.librariesEntry(onNavigateUp: () -> Unit) {
     entry<LibrariesRoute> {
         val output = LibrariesViewModel.Output(navigateUp = onNavigateUp)
-        val viewModel = hiltViewModel<LibrariesViewModel, LibrariesViewModel.Factory>(
-            creationCallback = { factory -> factory.create(output = output) },
+        val viewModel = koinViewModel<LibrariesViewModel>(
+            parameters = { parametersOf(output) },
         )
         SideEffect { viewModel.output = output }
         LibrariesScreen(viewModel = viewModel)

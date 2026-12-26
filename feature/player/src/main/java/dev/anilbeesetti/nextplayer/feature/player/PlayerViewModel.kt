@@ -2,9 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 
 import android.net.Uri
 import androidx.compose.runtime.Stable
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetPlaybackQueueUseCase
@@ -12,120 +10,250 @@ import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomEvent
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel
-class PlayerViewModel @Inject constructor(
+@KoinViewModel
+class PlayerViewModel(
     private val mediaRepository: MediaRepository,
     private val preferencesRepository: PreferencesRepository,
     private val getPlaybackQueueUseCase: GetPlaybackQueueUseCase,
-) : ViewModel() {
+    @InjectedParam internal var output: Output,
+) : MviViewModel<PlayerUiState, PlayerAction>() {
 
-    var playWhenReady: Boolean = true
+    data class Output(
+        val navigateUp: () -> Unit,
+        val selectSubtitle: () -> Unit,
+        val selectAudio: () -> Unit,
+        val playInBackground: () -> Unit,
+        val setVideoDecoderMode: (DecoderMode) -> Unit,
+        val setAudioDecoderMode: (DecoderMode) -> Unit,
+        val setHdrEnabled: (Boolean) -> Unit,
+        val tryDecoderFallback: () -> Unit,
+        val requestRename: () -> Unit,
+    )
 
-    private val internalUiState = MutableStateFlow(
-        PlayerUiState(
+    private val stateInternal = MutableStateFlow(
+        value = PlayerUiState(
             playerPreferences = preferencesRepository.playerPreferences.value,
         ),
     )
-    val uiState = internalUiState.asStateFlow()
+    override val state: StateFlow<PlayerUiState> = stateInternal.asStateFlow()
 
     init {
         viewModelScope.launch {
             preferencesRepository.playerPreferences.collect { prefs ->
-                internalUiState.update { it.copy(playerPreferences = prefs) }
+                stateInternal.update { it.copy(playerPreferences = prefs) }
             }
         }
     }
 
-    suspend fun getPlaybackQueueFromUri(uri: Uri): List<Video> {
-        return getPlaybackQueueUseCase.invoke(uri)
-    }
+    override fun onAction(action: PlayerAction) {
+        when (action) {
+            is PlayerAction.NavigateUp -> output.navigateUp()
 
-    fun updateVideoZoom(uri: String, zoom: Float) {
-        viewModelScope.launch {
-            mediaRepository.updateMediumZoom(uri, zoom)
+            is PlayerAction.SelectSubtitle -> output.selectSubtitle()
+
+            is PlayerAction.SelectAudio -> output.selectAudio()
+
+            is PlayerAction.RequestRename -> output.requestRename()
+
+            is PlayerAction.PlayInBackground -> output.playInBackground()
+
+            is PlayerAction.SetVideoDecoderMode -> output.setVideoDecoderMode(action.mode)
+
+            is PlayerAction.SetAudioDecoderMode -> output.setAudioDecoderMode(action.mode)
+
+            is PlayerAction.SetHdrEnabled -> output.setHdrEnabled(action.enabled)
+
+            is PlayerAction.TryDecoderFallback -> output.tryDecoderFallback()
+
+            is PlayerAction.UpdateDecoderServiceState -> stateInternal.update {
+                it.copy(decoderServiceState = action.state)
+            }
+
+            is PlayerAction.UpdatePlayWhenReady -> stateInternal.update {
+                it.copy(playWhenReady = action.playWhenReady)
+            }
+
+            is PlayerAction.UpdatePlayerBrightness -> updatePlayerBrightness(action.value)
+
+            is PlayerAction.UpdateSubtitleOffset -> updateSubtitleOffset(action.y)
+
+            is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
+
+            is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay()
+
+            is PlayerAction.OnVideoZoomEvent -> onVideoZoomEvent(action.event)
+
+            is PlayerAction.SubtitleSize -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(
+                        subtitleTextSize = action.value.coerceIn(
+                            10,
+                            60,
+                        ),
+                        useSystemCaptionStyle = false,
+                    )
+                }
+            }
+
+            is PlayerAction.SubtitleHeight -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(
+                        subtitleVerticalPosition = action.value.coerceIn(
+                            0,
+                            30,
+                        ),
+                        subtitleOffsetY = 0f,
+                    )
+                }
+            }
+
+            is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
         }
     }
 
-    fun updatePlayerBrightness(value: Float) {
+    suspend fun getPlaylistFromUri(uri: Uri): List<Video> = getPlaybackQueueUseCase.invoke(uri)
+
+    internal fun onVideoRenamed(uri: Uri, title: String) {
+        stateInternal.update {
+            it.copy(renamedVideoTitles = it.renamedVideoTitles + (uri to title))
+        }
+    }
+
+    private fun updateVideoZoom(uri: String, zoom: Float) {
+        viewModelScope.launch {
+            mediaRepository.updateMediumZoom(
+                uri = uri,
+                zoom = zoom,
+            )
+        }
+    }
+
+    private fun updatePlayerBrightness(value: Float) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(playerBrightness = value) }
         }
     }
 
-    fun updateSubtitleTextSize(value: Int) {
+    private fun updateSubtitleOffset(y: Float) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { it.copy(subtitleOffsetY = y) }
+        }
+    }
+
+    private fun updateVideoContentScale(contentScale: VideoContentScale) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
-                it.copy(subtitleTextSize = value.coerceIn(10, 60), useSystemCaptionStyle = false)
+                it.copy(playerVideoZoom = contentScale)
             }
         }
     }
 
-    fun updateSubtitleVerticalPosition(value: Int) {
-        viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences {
-                it.copy(subtitleVerticalPosition = value.coerceIn(0, 30))
-            }
-        }
-    }
-
-    fun updateVideoContentScale(contentScale: VideoContentScale) {
-        viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences { it.copy(playerVideoZoom = contentScale) }
-        }
-    }
-
-    fun setLoopMode(loopMode: LoopMode) {
+    private fun setLoopMode(loopMode: LoopMode) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(loopMode = loopMode) }
         }
     }
 
-    fun onVideoZoomEvent(event: VideoZoomEvent) {
-        when (event) {
-            is VideoZoomEvent.ContentScaleChanged -> {
-                updateVideoContentScale(event.contentScale)
-            }
-            is VideoZoomEvent.ZoomChanged -> {
-                updateVideoZoom(event.mediaItem.mediaId, event.zoom)
+    private fun toggleTimeDisplay() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(showRemainingTime = !it.showRemainingTime)
             }
         }
     }
 
-    fun onSubtitleOptionEvent(event: SubtitleOptionsEvent) {
+    private fun onVideoZoomEvent(event: VideoZoomEvent) {
+        when (event) {
+            is VideoZoomEvent.ContentScaleChanged -> {
+                updateVideoContentScale(event.contentScale)
+            }
+
+            is VideoZoomEvent.ZoomChanged -> {
+                updateVideoZoom(
+                    event.mediaItem.mediaId,
+                    event.zoom,
+                )
+            }
+        }
+    }
+
+    private fun onSubtitleOptionEvent(event: SubtitleOptionsEvent) {
         when (event) {
             is SubtitleOptionsEvent.DelayChanged -> {
-                updateSubtitleDelay(event.mediaItem.mediaId, event.delay)
+                updateSubtitleDelay(
+                    event.mediaItem.mediaId,
+                    event.delay,
+                )
             }
+
             is SubtitleOptionsEvent.SpeedChanged -> {
-                updateSubtitleSpeed(event.mediaItem.mediaId, event.speed)
+                updateSubtitleSpeed(
+                    event.mediaItem.mediaId,
+                    event.speed,
+                )
             }
         }
     }
 
     private fun updateSubtitleDelay(uri: String, delay: Long) {
         viewModelScope.launch {
-            mediaRepository.updateSubtitleDelay(uri, delay)
+            mediaRepository.updateSubtitleDelay(
+                uri = uri,
+                delay = delay,
+            )
         }
     }
 
     private fun updateSubtitleSpeed(uri: String, speed: Float) {
         viewModelScope.launch {
-            mediaRepository.updateSubtitleSpeed(uri, speed)
+            mediaRepository.updateSubtitleSpeed(
+                uri = uri,
+                speed = speed,
+            )
         }
     }
 }
 
 @Stable
 data class PlayerUiState(
-    val playerPreferences: PlayerPreferences? = null,
+    val playerPreferences: PlayerPreferences = PlayerPreferences(),
+    val playWhenReady: Boolean = true,
+    val decoderServiceState: DecoderServiceState = DecoderServiceState(),
+    // shortcut: titles update only in the player UI until the session supports metadata-only edits.
+    val renamedVideoTitles: Map<Uri, String> = emptyMap(),
 )
 
-sealed interface PlayerEvent
+sealed interface PlayerAction {
+    data object NavigateUp : PlayerAction
+    data object SelectSubtitle : PlayerAction
+    data object SelectAudio : PlayerAction
+    data object RequestRename : PlayerAction
+    data object PlayInBackground : PlayerAction
+    data class SetVideoDecoderMode(val mode: DecoderMode) : PlayerAction
+    data class SetAudioDecoderMode(val mode: DecoderMode) : PlayerAction
+    data class SetHdrEnabled(val enabled: Boolean) : PlayerAction
+    data object TryDecoderFallback : PlayerAction
+    data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
+    data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
+    data class UpdatePlayerBrightness(val value: Float) : PlayerAction
+    data class UpdateSubtitleOffset(val y: Float) : PlayerAction
+    data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
+    data object ToggleTimeDisplay : PlayerAction
+    data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
+    data class SubtitleSize(val value: Int) : PlayerAction
+    data class SubtitleHeight(val value: Int) : PlayerAction
+    data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
+}

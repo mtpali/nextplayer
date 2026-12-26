@@ -7,12 +7,9 @@ import androidx.navigation3.runtime.NavKey
 import dev.anilbeesetti.nextplayer.feature.network.navigation.networkEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSettings
 
-fun EntryProviderScope<NavKey>.networkNavGraph(
-    context: Context,
-    backStack: NavBackStack<NavKey>,
-) {
+fun EntryProviderScope<NavKey>.networkNavGraph(context: Context, backStack: NavBackStack<NavKey>) {
     networkEntry(
         onSettingsClick = backStack::navigateToSettings,
-        onOpenStream = { uri -> context.startPlayback(uri) },
+        onOpenStream = { uri -> context.startPlayback(uri = uri) },
     )
 }

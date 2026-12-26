@@ -8,11 +8,6 @@ import androidx.compose.runtime.Stable
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
@@ -40,15 +35,20 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = MediaPickerViewModel.Factory::class)
-class MediaPickerViewModel @AssistedInject constructor(
+@KoinViewModel
+class MediaPickerViewModel(
     private val getSortedMediaUseCase: GetSortedMediaUseCase,
     private val getRecentlyPlayedVideoUseCase: GetRecentlyPlayedVideoUseCase,
     private val getSortedVideosUseCase: GetSortedVideosUseCase,
@@ -57,14 +57,12 @@ class MediaPickerViewModel @AssistedInject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val mediaSynchronizer: MediaSynchronizer,
     private val systemService: SystemService,
-    @ApplicationContext private val context: Context,
-    @Assisted private val input: Input,
-    @Assisted internal var output: Output,
+    private val context: Context,
+    @InjectedParam private val input: Input,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<MediaPickerUiState, MediaPickerAction>() {
 
-    data class Input(
-        val folderId: String?,
-    )
+    data class Input(val folderId: String?, val observePickerMedia: Boolean = true)
 
     data class Output(
         val navigateUp: () -> Unit,
@@ -75,18 +73,10 @@ class MediaPickerViewModel @AssistedInject constructor(
         val openSearch: () -> Unit,
     )
 
-    @AssistedFactory
-    interface Factory {
-        fun create(
-            input: Input,
-            output: Output,
-        ): MediaPickerViewModel
-    }
-
     val folderPath = input.folderId
 
     private val stateInternal = MutableStateFlow(
-        MediaPickerUiState(
+        value = MediaPickerUiState(
             folderName = folderPath?.let { File(folderPath).prettyName },
             preferences = preferencesRepository.applicationPreferences.value,
         ),
@@ -97,7 +87,12 @@ class MediaPickerViewModel @AssistedInject constructor(
     private var transferJob: Job? = null
 
     init {
-        if (ContextCompat.checkSelfPermission(context, storagePermission) == PackageManager.PERMISSION_GRANTED) {
+        if (input.observePickerMedia && ContextCompat.checkSelfPermission(
+                context,
+                storagePermission,
+            ) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
             startMediaCollection()
         }
         collectPreferences()
@@ -106,21 +101,51 @@ class MediaPickerViewModel @AssistedInject constructor(
     override fun onAction(action: MediaPickerAction) {
         when (action) {
             is MediaPickerAction.OnNavigateUpClick -> output.navigateUp()
+
             is MediaPickerAction.OnPlayVideo -> output.playVideo(action.uri)
+
             is MediaPickerAction.OnFolderClick -> output.openFolder(action.folderPath)
+
             is MediaPickerAction.OnSettingsClick -> output.openSettings()
+
             is MediaPickerAction.OnSearchClick -> output.openSearch()
+
             is MediaPickerAction.Refresh -> refresh()
-            is MediaPickerAction.RenameVideo -> renameVideo(action.uri, action.to)
+
+            is MediaPickerAction.RenameVideo -> renameVideo(
+                action.uri,
+                action.to,
+            )
+
             is MediaPickerAction.UpdateMenu -> updateMenu(action.preferences)
+
             is MediaPickerAction.OnPermissionAccepted -> startMediaCollection()
+
             is MediaPickerAction.PlaySelectedItems -> playSelectedItems(action.selectionItems)
-            is MediaPickerAction.DeleteSelectedItems -> deleteSelectedItems(action.selectionItems, action.permanently)
+
+            is MediaPickerAction.DeleteSelectedItems -> deleteSelectedItems(
+                action.selectionItems,
+                action.permanently,
+            )
+
             is MediaPickerAction.ShareSelectedItems -> shareSelectedItems(action.selectionItems)
+
             is MediaPickerAction.ShowMediaInfo -> showMediaInfo(action.video)
-            is MediaPickerAction.DismissMediaInfo -> stateInternal.update { it.copy(mediaInfo = null) }
-            is MediaPickerAction.CopySelectedItems -> transferSelectedItems(action.selectionItems, TransferMode.COPY)
-            is MediaPickerAction.MoveSelectedItems -> transferSelectedItems(action.selectionItems, TransferMode.MOVE)
+
+            is MediaPickerAction.DismissMediaInfo -> stateInternal.update {
+                it.copy(mediaInfo = null)
+            }
+
+            is MediaPickerAction.CopySelectedItems -> transferSelectedItems(
+                action.selectionItems,
+                TransferMode.COPY,
+            )
+
+            is MediaPickerAction.MoveSelectedItems -> transferSelectedItems(
+                action.selectionItems,
+                TransferMode.MOVE,
+            )
+
             is MediaPickerAction.CancelTransfer -> cancelTransfer()
         }
     }
@@ -138,7 +163,9 @@ class MediaPickerViewModel @AssistedInject constructor(
         mediaCollectJob = viewModelScope.launch {
             launch {
                 getSortedMediaUseCase(folderPath).collect { media ->
-                    stateInternal.update { it.copy(mediaDataState = DataState.Success(media)) }
+                    stateInternal.update {
+                        it.copy(mediaDataState = DataState.Success(value = media))
+                    }
                 }
             }
             launch {
@@ -152,9 +179,7 @@ class MediaPickerViewModel @AssistedInject constructor(
     private fun collectPreferences() {
         viewModelScope.launch {
             preferencesRepository.applicationPreferences.collect {
-                stateInternal.update { currentState ->
-                    currentState.copy(preferences = it)
-                }
+                stateInternal.update { currentState -> currentState.copy(preferences = it) }
             }
         }
     }
@@ -170,7 +195,11 @@ class MediaPickerViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val deleted = try {
                 val videoUris = selectedItems.toVideoUris()
-                videoUris.isNotEmpty() && mediaOperationsService.deleteMedia(videoUris, permanently = permanently)
+                videoUris.isNotEmpty() &&
+                    mediaOperationsService.deleteMedia(
+                        videoUris,
+                        permanently = permanently,
+                    )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -179,7 +208,10 @@ class MediaPickerViewModel @AssistedInject constructor(
             // Re-query after partial batches too, without rescanning every file on the device.
             collectMedia()
             if (!deleted) {
-                systemService.showToast(systemService.getString(R.string.delete_videos_failed), Toast.LENGTH_LONG)
+                systemService.showToast(
+                    systemService.getString(R.string.delete_videos_failed),
+                    Toast.LENGTH_LONG,
+                )
             }
         }
     }
@@ -187,12 +219,13 @@ class MediaPickerViewModel @AssistedInject constructor(
     private fun shareSelectedItems(selectedItems: Set<SelectionItem>) {
         viewModelScope.launch {
             val videoUris = selectedItems.toVideoUris()
-            mediaOperationsService.shareMedia(videoUris)
+            mediaOperationsService.shareMedia(uris = videoUris)
         }
     }
 
     private fun transferSelectedItems(selectedItems: Set<SelectionItem>, mode: TransferMode) {
         transferJob = viewModelScope.launch {
+            val activeJob = currentCoroutineContext()[Job]
             val treeUri = systemService.pickFolder() ?: return@launch
             val videoUris = selectedItems.toVideoUris()
             if (videoUris.isEmpty()) return@launch
@@ -210,7 +243,20 @@ class MediaPickerViewModel @AssistedInject constructor(
                 uris = videoUris,
                 folderUri = treeUri,
                 mode = mode,
-            ).collect { event ->
+            ).catch { error ->
+                if (error is CancellationException) throw error
+                showTransferCompleteToast(
+                    mode = mode,
+                    result = TransferResult(
+                        succeeded = 0,
+                        failed = videoUris.size,
+                    ),
+                )
+            }.onCompletion {
+                if (transferJob === activeJob) {
+                    stateInternal.update { it.copy(transferFlow = TransferFlowState.Idle) }
+                }
+            }.collect { event ->
                 when (event) {
                     is TransferEvent.Progress -> stateInternal.update {
                         (it.transferFlow as? TransferFlowState.Processing)?.let { state ->
@@ -220,7 +266,10 @@ class MediaPickerViewModel @AssistedInject constructor(
 
                     is TransferEvent.Completed -> {
                         stateInternal.update { it.copy(transferFlow = TransferFlowState.Idle) }
-                        showTransferCompleteToast(mode, event.result)
+                        showTransferCompleteToast(
+                            mode = mode,
+                            event.result,
+                        )
                     }
                 }
             }
@@ -233,7 +282,11 @@ class MediaPickerViewModel @AssistedInject constructor(
                 systemService.getString(R.string.cannot_move_to_same_folder)
 
             result.failed > 0 -> systemService.getQuantityString(
-                if (mode == TransferMode.MOVE) R.plurals.move_failed else R.plurals.copy_failed,
+                pluralsResId = if (mode == TransferMode.MOVE) {
+                    R.plurals.move_failed
+                } else {
+                    R.plurals.copy_failed
+                },
                 result.failed,
                 result.failed,
             )
@@ -256,7 +309,10 @@ class MediaPickerViewModel @AssistedInject constructor(
                 result.succeeded,
             )
         }
-        systemService.showToast(message, Toast.LENGTH_SHORT)
+        systemService.showToast(
+            text = message,
+            Toast.LENGTH_SHORT,
+        )
     }
 
     private fun cancelTransfer() {
@@ -276,7 +332,10 @@ class MediaPickerViewModel @AssistedInject constructor(
 
     private fun renameVideo(uri: Uri, to: String) {
         viewModelScope.launch {
-            mediaOperationsService.renameMedia(uri, to)
+            mediaOperationsService.renameMedia(
+                uri = uri,
+                to = to,
+            )
         }
     }
 
@@ -289,16 +348,17 @@ class MediaPickerViewModel @AssistedInject constructor(
     }
 
     private fun updateMenu(preferences: ApplicationPreferences) {
-        viewModelScope.launch {
-            preferencesRepository.updateApplicationPreferences { preferences }
-        }
+        viewModelScope.launch { preferencesRepository.updateApplicationPreferences { preferences } }
     }
 
     private suspend fun Set<SelectionItem>.toVideos(): List<Video> {
         val preferences = stateInternal.value.preferences
         return flatMap { selectionItem ->
             when (selectionItem) {
-                is SelectionItem.Video -> listOfNotNull(mediaRepository.getVideoByUri(selectionItem.uriString))
+                is SelectionItem.Video -> listOfNotNull(
+                    mediaRepository.getVideoByUri(selectionItem.uriString),
+                )
+
                 is SelectionItem.Folder -> {
                     val videos = getSortedVideosUseCase(selectionItem.path).first()
                     val filteredVideos = if (preferences.mediaViewMode == MediaViewMode.FOLDERS) {
@@ -309,11 +369,11 @@ class MediaPickerViewModel @AssistedInject constructor(
                     filteredVideos
                 }
             }
-        }.distinctBy(Video::uriString)
+        }.distinctBy(selector = Video::uriString)
     }
 
-    private suspend fun Set<SelectionItem>.toVideoUris(): List<Uri> {
-        return toVideos().map { it.uriString.toUri() }
+    private suspend fun Set<SelectionItem>.toVideoUris(): List<Uri> = toVideos().map {
+        it.uriString.toUri()
     }
 }
 
@@ -335,7 +395,8 @@ data class MediaPickerUiState(
 
 sealed interface TransferFlowState {
     data object Idle : TransferFlowState
-    data class Processing(val mode: TransferMode, val progress: TransferProgress) : TransferFlowState
+    data class Processing(val mode: TransferMode, val progress: TransferProgress) :
+        TransferFlowState
 }
 
 sealed interface MediaPickerAction {
@@ -349,7 +410,10 @@ sealed interface MediaPickerAction {
     data class UpdateMenu(val preferences: ApplicationPreferences) : MediaPickerAction
     data object OnPermissionAccepted : MediaPickerAction
     data class PlaySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
-    data class DeleteSelectedItems(val selectionItems: Set<SelectionItem>, val permanently: Boolean = false) : MediaPickerAction
+    data class DeleteSelectedItems(
+        val selectionItems: Set<SelectionItem>,
+        val permanently: Boolean = false,
+    ) : MediaPickerAction
     data class ShareSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class CopySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class MoveSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction

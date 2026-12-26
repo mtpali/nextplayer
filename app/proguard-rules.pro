@@ -1,4 +1,4 @@
-# Keep metadata required by Hilt, Room, Compose and serialization while
+# Keep metadata required by Koin, Room, Compose and serialization while
 # allowing R8 to aggressively rename and repackage the rest of the release.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -allowaccessmodification

@@ -14,7 +14,7 @@ import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
         MediumStateEntity::class,
         HiddenVideoEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 abstract class MediaDatabase : RoomDatabase() {
@@ -23,11 +23,13 @@ abstract class MediaDatabase : RoomDatabase() {
 
     abstract fun hiddenVideoDao(): HiddenVideoDao
 
-
     companion object {
         const val DATABASE_NAME = "media_db"
 
-        val MIGRATION_1_2 = object : Migration(1, 2) {
+        val MIGRATION_1_2 = object : Migration(
+            1,
+            2,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Create the new media_state table
                 db.execSQL(
@@ -154,7 +156,10 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_2_3 = object : Migration(2, 3) {
+        val MIGRATION_2_3 = object : Migration(
+            2,
+            3,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Drop the unique index on path
                 db.execSQL("DROP INDEX IF EXISTS `index_media_path`")
@@ -168,14 +173,24 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_3_4 = object : Migration(3, 4) {
+        val MIGRATION_3_4 = object : Migration(
+            3,
+            4,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `media_state` ADD COLUMN `subtitle_delay` INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("ALTER TABLE `media_state` ADD COLUMN `subtitle_speed` REAL NOT NULL DEFAULT 1")
+                db.execSQL(
+                    "ALTER TABLE `media_state` ADD COLUMN `subtitle_delay` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `media_state` ADD COLUMN `subtitle_speed` REAL NOT NULL DEFAULT 1",
+                )
             }
         }
 
-        val MIGRATION_4_5 = object : Migration(4, 5) {
+        val MIGRATION_4_5 = object : Migration(
+            4,
+            5,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `directories`")
                 db.execSQL("DROP TABLE IF EXISTS `media`")
@@ -185,7 +200,10 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_5_6 = object : Migration(5, 6) {
+        val MIGRATION_5_6 = object : Migration(
+            5,
+            6,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
@@ -210,13 +228,19 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_6_7 = object : Migration(6, 7) {
+        val MIGRATION_6_7 = object : Migration(
+            6,
+            7,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Retained as a no-op so databases from version 6 can still upgrade.
             }
         }
 
-        val MIGRATION_7_8 = object : Migration(7, 8) {
+        val MIGRATION_7_8 = object : Migration(
+            7,
+            8,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
@@ -255,13 +279,19 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_8_9 = object : Migration(8, 9) {
+        val MIGRATION_8_9 = object : Migration(
+            8,
+            9,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Retained as a no-op so databases from version 8 can still upgrade.
             }
         }
 
-        val MIGRATION_9_10 = object : Migration(9, 10) {
+        val MIGRATION_9_10 = object : Migration(
+            9,
+            10,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `playlist` ADD COLUMN `type` TEXT NOT NULL DEFAULT 'LOCAL'")
                 db.execSQL("ALTER TABLE `playlist` ADD COLUMN `source` TEXT")
@@ -275,22 +305,44 @@ abstract class MediaDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_10_11 = object : Migration(10, 11) {
+        val MIGRATION_10_11 = object : Migration(
+            10,
+            11,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `media_state` ADD COLUMN `duration` INTEGER")
             }
         }
 
-        val MIGRATION_11_12 = object : Migration(11, 12) {
+        val MIGRATION_11_12 = object : Migration(
+            11,
+            12,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `network_connection`")
             }
         }
 
-        val MIGRATION_12_13 = object : Migration(12, 13) {
+        val MIGRATION_12_13 = object : Migration(
+            12,
+            13,
+        ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `playlist_item`")
                 db.execSQL("DROP TABLE IF EXISTS `playlist`")
+            }
+        }
+
+        // The Player fork removed saved playlists in schema 13. Its media table
+        // still contains playback_speed and has never had external_audio.
+        val MIGRATION_13_14 = object : Migration(
+            13,
+            14,
+        ) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE media_state ADD COLUMN external_audio TEXT NOT NULL DEFAULT ''",
+                )
             }
         }
     }

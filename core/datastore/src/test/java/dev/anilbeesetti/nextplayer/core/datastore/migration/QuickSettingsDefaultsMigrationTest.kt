@@ -44,8 +44,14 @@ class QuickSettingsDefaultsMigrationTest {
         val migrated = QuickSettingsDefaultsMigration.migrate(legacy)
 
         assertLibraryDefaults(migrated)
-        assertEquals(ThemeConfig.ON, migrated.themeConfig)
-        assertEquals(listOf("/private"), migrated.excludeFolders)
+        assertEquals(
+            ThemeConfig.ON,
+            migrated.themeConfig,
+        )
+        assertEquals(
+            listOf("/private"),
+            migrated.excludeFolders,
+        )
         assertFalse(QuickSettingsDefaultsMigration.shouldMigrate(migrated))
     }
 
@@ -62,7 +68,11 @@ class QuickSettingsDefaultsMigrationTest {
         )
         assertLibraryDefaults(first.data.first())
         val customized = first.updateData {
-            it.copy(mediaViewMode = MediaViewMode.FOLDERS, sortBy = Sort.By.TITLE, showSizeField = false)
+            it.copy(
+                mediaViewMode = MediaViewMode.FOLDERS,
+                sortBy = Sort.By.TITLE,
+                showSizeField = false,
+            )
         }
         firstScope.cancel()
         firstScope.coroutineContext.job.join()
@@ -75,7 +85,10 @@ class QuickSettingsDefaultsMigrationTest {
                 scope = secondScope,
                 produceFile = { file },
             )
-            assertEquals(customized, second.data.first())
+            assertEquals(
+                customized,
+                second.data.first(),
+            )
         } finally {
             secondScope.cancel()
             secondScope.coroutineContext.job.join()
@@ -85,16 +98,34 @@ class QuickSettingsDefaultsMigrationTest {
     @Test
     fun `repeating the migration keeps a completed migration unchanged`() = runBlocking {
         val migrated = QuickSettingsDefaultsMigration.migrate(ApplicationPreferences())
-        val customized = migrated.copy(mediaLayoutMode = MediaLayoutMode.GRID, showThumbnailField = false)
+        val customized = migrated.copy(
+            mediaLayoutMode = MediaLayoutMode.GRID,
+            showThumbnailField = false,
+        )
 
-        assertEquals(customized, QuickSettingsDefaultsMigration.migrate(customized))
+        assertEquals(
+            customized,
+            QuickSettingsDefaultsMigration.migrate(customized),
+        )
     }
 
     private fun assertLibraryDefaults(preferences: ApplicationPreferences) {
-        assertEquals(MediaViewMode.VIDEOS, preferences.mediaViewMode)
-        assertEquals(MediaLayoutMode.LIST, preferences.mediaLayoutMode)
-        assertEquals(Sort.By.DATE, preferences.sortBy)
-        assertEquals(Sort.Order.DESCENDING, preferences.sortOrder)
+        assertEquals(
+            MediaViewMode.VIDEOS,
+            preferences.mediaViewMode,
+        )
+        assertEquals(
+            MediaLayoutMode.LIST,
+            preferences.mediaLayoutMode,
+        )
+        assertEquals(
+            Sort.By.DATE,
+            preferences.sortBy,
+        )
+        assertEquals(
+            Sort.Order.DESCENDING,
+            preferences.sortOrder,
+        )
         assertTrue(preferences.showDurationField)
         assertTrue(preferences.showFolderDurationField)
         assertTrue(preferences.showExtensionField)

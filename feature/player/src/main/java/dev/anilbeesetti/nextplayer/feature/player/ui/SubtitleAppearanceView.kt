@@ -61,7 +61,12 @@ fun BoxScope.SubtitleAppearanceView(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = 20.dp,
+                vertical = 12.dp,
+            ),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.subtitle_adjustments),
@@ -78,7 +83,10 @@ fun BoxScope.SubtitleAppearanceView(
             }
             SubtitleAdjustment(
                 title = stringResource(R.string.subtitle_text_size),
-                valueDescription = stringResource(R.string.subtitle_size_value, textSize),
+                valueDescription = stringResource(
+                    R.string.subtitle_size_value,
+                    textSize,
+                ),
                 value = textSize,
                 range = 10..60,
                 modifier = Modifier.focusRequester(focusRequester),
@@ -87,7 +95,10 @@ fun BoxScope.SubtitleAppearanceView(
             )
             SubtitleAdjustment(
                 title = stringResource(R.string.subtitle_vertical_position),
-                valueDescription = stringResource(R.string.subtitle_vertical_position_desc, verticalPosition),
+                valueDescription = stringResource(
+                    R.string.subtitle_vertical_position_desc,
+                    verticalPosition,
+                ),
                 value = verticalPosition,
                 range = 0..30,
                 onPreview = onVerticalPositionPreview,
@@ -110,8 +121,15 @@ private fun SubtitleAdjustment(
     val currentValue = remember { mutableIntStateOf(value) }
     LaunchedEffect(value) { currentValue.intValue = value }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(text = valueDescription, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = valueDescription,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     Slider(
         modifier = modifier.fillMaxWidth().semantics { contentDescription = title },

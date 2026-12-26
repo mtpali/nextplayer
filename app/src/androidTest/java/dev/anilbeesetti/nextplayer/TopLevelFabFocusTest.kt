@@ -31,7 +31,10 @@ class TopLevelFabFocusTest {
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    private val tab = SemanticsMatcher.expectValue(
+        SemanticsProperties.Role,
+        Role.Tab,
+    )
 
     @Before
     fun requireTv() {
@@ -46,7 +49,12 @@ class TopLevelFabFocusTest {
 
     @Test
     fun switchingTabsKeepsFabUpInTheCurrentScreen() {
-        listOf(1, 0, 1, 0).forEach(::checkFabUp)
+        listOf(
+            1,
+            0,
+            1,
+            0,
+        ).forEach(::checkFabUp)
     }
 
     private fun checkFabUp(tabIndex: Int) {

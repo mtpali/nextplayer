@@ -13,5 +13,4 @@ interface HiddenVideoDao {
 
     @Query("DELETE FROM hidden_video WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
-
 }

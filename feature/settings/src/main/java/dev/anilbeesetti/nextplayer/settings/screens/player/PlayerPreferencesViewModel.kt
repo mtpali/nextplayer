@@ -2,10 +2,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
@@ -18,24 +14,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = PlayerPreferencesViewModel.Factory::class)
-class PlayerPreferencesViewModel @AssistedInject constructor(
+@KoinViewModel
+class PlayerPreferencesViewModel(
     private val preferencesRepository: PreferencesRepository,
-    @Assisted internal var output: Output,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<PlayerPreferencesUiState, PlayerPreferencesUiEvent>() {
 
-    data class Output(
-        val navigateUp: () -> Unit,
-    )
-
-    @AssistedFactory
-    interface Factory {
-        fun create(output: Output): PlayerPreferencesViewModel
-    }
+    data class Output(val navigateUp: () -> Unit)
 
     private val stateInternal = MutableStateFlow(
-        PlayerPreferencesUiState(
+        value = PlayerPreferencesUiState(
             preferences = preferencesRepository.playerPreferences.value,
         ),
     )
@@ -54,24 +45,48 @@ class PlayerPreferencesViewModel @AssistedInject constructor(
             is PlayerPreferencesUiEvent.NavigateUp -> output.navigateUp()
 
             is PlayerPreferencesUiEvent.ShowDialog -> showDialog(action.value)
+
             is PlayerPreferencesUiEvent.UpdatePlaybackResume -> updatePlaybackResume(action.resume)
+
             is PlayerPreferencesUiEvent.ToggleAutoplay -> toggleAutoplay()
+
+            is PlayerPreferencesUiEvent.ToggleTunneledPlayback -> toggleTunneledPlayback()
+
             is PlayerPreferencesUiEvent.ToggleAutoPip -> toggleAutoPip()
+
             is PlayerPreferencesUiEvent.ToggleAutoBackgroundPlay -> toggleAutoBackgroundPlay()
-            is PlayerPreferencesUiEvent.ToggleRememberBrightnessLevel -> toggleRememberBrightnessLevel()
+
+            is PlayerPreferencesUiEvent.ToggleRememberBrightnessLevel ->
+                toggleRememberBrightnessLevel()
+
             is PlayerPreferencesUiEvent.ToggleRememberSelections -> toggleRememberSelections()
-            is PlayerPreferencesUiEvent.UpdatePreferredPlayerOrientation -> updatePreferredPlayerOrientation(action.value)
-            is PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition -> updatePreferredControlButtonsPosition(action.value)
-            is PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed -> updateDefaultPlaybackSpeed(action.value)
-            is PlayerPreferencesUiEvent.UpdateControlAutoHideTimeout -> updateControlAutoHideTimeout(action.value)
-            is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls -> toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.UpdatePreferredPlayerOrientation ->
+                updatePreferredPlayerOrientation(
+                    action.value,
+                )
+
+            is PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition ->
+                updatePreferredControlButtonsPosition(
+                    action.value,
+                )
+
+            is PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed -> updateDefaultPlaybackSpeed(
+                action.value,
+            )
+
+            is PlayerPreferencesUiEvent.UpdateControlAutoHideTimeout ->
+                updateControlAutoHideTimeout(
+                    action.value,
+                )
+
+            is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
+                toggleUseMaterialYouControls()
         }
     }
 
     private fun showDialog(value: PlayerPreferenceDialog?) {
-        stateInternal.update {
-            it.copy(showDialog = value)
-        }
+        stateInternal.update { it.copy(showDialog = value) }
     }
 
     private fun updatePlaybackResume(resume: Resume) {
@@ -86,16 +101,20 @@ class PlayerPreferencesViewModel @AssistedInject constructor(
 
     private fun toggleAutoplay() {
         viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences {
-                it.copy(autoplay = !it.autoplay)
-            }
+            preferencesRepository.updatePlayerPreferences { it.copy(autoplay = !it.autoplay) }
         }
     }
 
     private fun toggleAutoPip() {
         viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { it.copy(autoPip = !it.autoPip) }
+        }
+    }
+
+    private fun toggleTunneledPlayback() {
+        viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
-                it.copy(autoPip = !it.autoPip)
+                it.copy(enableTunneledPlayback = !it.enableTunneledPlayback)
             }
         }
     }
@@ -143,7 +162,7 @@ class PlayerPreferencesViewModel @AssistedInject constructor(
     private fun updateDefaultPlaybackSpeed(value: Float) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
-                it.copy(defaultPlaybackSpeed = value.round(1))
+                it.copy(defaultPlaybackSpeed = value.round(decimalPlaces = 1))
             }
         }
     }
@@ -183,12 +202,15 @@ sealed interface PlayerPreferencesUiEvent {
     data class ShowDialog(val value: PlayerPreferenceDialog?) : PlayerPreferencesUiEvent
     data class UpdatePlaybackResume(val resume: Resume) : PlayerPreferencesUiEvent
     data object ToggleAutoplay : PlayerPreferencesUiEvent
+    data object ToggleTunneledPlayback : PlayerPreferencesUiEvent
     data object ToggleAutoPip : PlayerPreferencesUiEvent
     data object ToggleAutoBackgroundPlay : PlayerPreferencesUiEvent
     data object ToggleRememberBrightnessLevel : PlayerPreferencesUiEvent
     data object ToggleRememberSelections : PlayerPreferencesUiEvent
-    data class UpdatePreferredPlayerOrientation(val value: ScreenOrientation) : PlayerPreferencesUiEvent
-    data class UpdatePreferredControlButtonsPosition(val value: ControlButtonsPosition) : PlayerPreferencesUiEvent
+    data class UpdatePreferredPlayerOrientation(val value: ScreenOrientation) :
+        PlayerPreferencesUiEvent
+    data class UpdatePreferredControlButtonsPosition(val value: ControlButtonsPosition) :
+        PlayerPreferencesUiEvent
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent

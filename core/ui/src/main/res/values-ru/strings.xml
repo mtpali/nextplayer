@@ -328,10 +328,10 @@
         <item quantity="other">Не удалось переместить %1$d видео</item>
     </plurals>
     <plurals name="moved_videos_originals_remain">
-        <item quantity="one">Перемещено 1 видео, но не удалось удалить оригинал</item>
-        <item quantity="few">Перемещено %1$d видео, но не удалось удалить оригиналы</item>
-        <item quantity="many">Перемещено %1$d видео, но не удалось удалить оригиналы</item>
-        <item quantity="other">Перемещено %1$d видео, но не удалось удалить оригиналы</item>
+        <item quantity="one">Скопировано 1 видео, но не удалось удалить оригинал</item>
+        <item quantity="few">Скопировано %1$d видео, но не удалось удалить оригиналы</item>
+        <item quantity="many">Скопировано %1$d видео, но не удалось удалить оригиналы</item>
+        <item quantity="other">Скопировано %1$d видео, но не удалось удалить оригиналы</item>
     </plurals>
     <string name="cannot_move_to_same_folder">Невозможно переместить в ту же папку</string>
     <string name="folder_duration">Общая длительность</string>
@@ -363,4 +363,53 @@
     <string name="move_to_trash_info">Выбранные элементы будут перемещены в корзину.</string>
     <string name="clear_all">Удалить всё</string>
     <string name="settings_description">Настройки приложения</string>
+    <string name="open_audio">Открыть локальный аудиофайл</string>
+    <string name="error_opening_audio">Не удалось открыть этот аудиофайл</string>
+    <string name="chapters">Главы</string>
+    <string name="chapter_number">Глава %1$d</string>
+    <string name="show_chapters">Показать главы</string>
+    <string name="tunneled_playback">Туннельное воспроизведение</string>
+    <string name="tunneled_playback_description">Использовать туннельное воспроизведение, если оно поддерживается устройством и медиафайлом. Может улучшить воспроизведение Dolby Vision и HDR10+ на Android TV. Применяется к новым сеансам воспроизведения.</string>
+    <string name="turn_off_watch_history">Отключить историю просмотра</string>
+    <string name="turn_on_watch_history">Включить историю просмотра</string>
+    <string name="turn_off_watch_history_confirmation">Отключение очистит историю просмотра и остановит сохранение просмотренных видео.</string>
+    <string name="turn_on_watch_history_confirmation">Начать сохранение просмотренных видео в историю?</string>
+    <string name="watch_history_turned_off">История просмотра отключена</string>
+    <string name="no_watch_history">История просмотра пуста</string>
+    <string name="watch_history">История просмотра</string>
+    <string name="watch_history_desc">Сохранять список просмотренных видео</string>
+    <string name="network_watch_history">История просмотра по сети</string>
+    <string name="network_watch_history_desc">Включать видео, воспроизведённые по сети, в историю просмотра.</string>
+    <string name="new_label">НОВОЕ</string>
+    <plurals name="new_videos_count">
+        <item quantity="one">%1$d новое видео</item>
+        <item quantity="few">%1$d новых видео</item>
+        <item quantity="many">%1$d новых видео</item>
+        <item quantity="other">%1$d новых видео</item>
+    </plurals>
+    <string name="mark_new_media">Помечать недавно добавленные медиафайлы как новые</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дней</item>
+    </plurals>
+    <string name="add_to_home_screen">Добавить на главный экран</string>
+    <string name="github_sponsors">Спонсоры GitHub</string>
+    <string name="settings_export">Экспортировать настройки</string>
+    <string name="settings_export_description">Сохранить настройки в JSON файл</string>
+    <string name="settings_import">Импорт настроек</string>
+    <string name="settings_import_description">Восстановить настройки из JSON файла</string>
+    <string name="settings_export_confirmation">Экспортировать настройки приложения и проигрывателя в JSON файл.</string>
+    <string name="export_action">Экспорт</string>
+    <string name="import_action">Импорт</string>
+    <string name="settings_export_success">Настройки экспортированы</string>
+    <string name="settings_export_failed">Не удалось экспортировать настройки</string>
+    <string name="settings_import_success">Настройки импортированы</string>
+    <string name="settings_import_failed">Не удалось завершить импорт настроек. Попробуйте ещё раз.</string>
+    <string name="settings_import_invalid">Не удалось прочитать этот файл, или он не содержит поддерживаемых настроек JSON</string>
+    <string name="reset_subtitle_position">Сбросить положение субтитров</string>
+    <string name="reset_subtitle_position_desc">Во время воспроизведения перетаскивайте субтитры вверх или вниз, чтобы изменить их положение</string>
+    <string name="more">Ещё</string>
+    <string name="history">История</string>
 </resources>

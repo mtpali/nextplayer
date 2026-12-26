@@ -14,10 +14,22 @@ class PlayerPreferencesSubtitleTest {
             """{"subtitleFont":"SERIF","subtitleTextSize":24,"subtitleBackground":true}""",
         )
 
-        assertEquals(Font.SERIF, preferences.subtitleFont)
-        assertEquals(24, preferences.subtitleTextSize)
-        assertEquals(PlayerPreferences.DEFAULT_SUBTITLE_VERTICAL_POSITION, preferences.subtitleVerticalPosition)
-        assertEquals(PlayerPreferences.DEFAULT_SUBTITLE_TEXT_COLOR, preferences.subtitleTextColor)
+        assertEquals(
+            Font.SERIF,
+            preferences.subtitleFont,
+        )
+        assertEquals(
+            24,
+            preferences.subtitleTextSize,
+        )
+        assertEquals(
+            PlayerPreferences.DEFAULT_SUBTITLE_VERTICAL_POSITION,
+            preferences.subtitleVerticalPosition,
+        )
+        assertEquals(
+            PlayerPreferences.DEFAULT_SUBTITLE_TEXT_COLOR,
+            preferences.subtitleTextColor,
+        )
         assertFalse(preferences.subtitleBlackShadow)
         assertNull(preferences.customSubtitleFontId)
     }
@@ -33,8 +45,17 @@ class PlayerPreferencesSubtitleTest {
             subtitleVerticalPosition = 15,
         )
 
-        val encoded = Json.encodeToString(PlayerPreferences.serializer(), preferences)
-        assertEquals(preferences, Json.decodeFromString(PlayerPreferences.serializer(), encoded))
+        val encoded = Json.encodeToString(
+            PlayerPreferences.serializer(),
+            preferences,
+        )
+        assertEquals(
+            preferences,
+            Json.decodeFromString(
+                PlayerPreferences.serializer(),
+                encoded,
+            ),
+        )
     }
 
     @Test
@@ -44,6 +65,9 @@ class PlayerPreferencesSubtitleTest {
             """{"subtitleBlackOutline":true}""",
         )
 
-        assertEquals(true, preferences.subtitleBlackShadow)
+        assertEquals(
+            true,
+            preferences.subtitleBlackShadow,
+        )
     }
 }

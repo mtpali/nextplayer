@@ -2,22 +2,14 @@ package dev.anilbeesetti.nextplayer.core.database
 
 import android.content.Context
 import androidx.room.Room
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
+import org.koin.core.annotation.Module
+import org.koin.core.annotation.Single
 
-@Module
-@InstallIn(SingletonComponent::class)
-object DatabaseModule {
+@Module(includes = [DaoModule::class])
+class DatabaseModule {
 
-    @Singleton
-    @Provides
-    fun provideMediaDatabase(
-        @ApplicationContext context: Context,
-    ): MediaDatabase = Room.databaseBuilder(
+    @Single
+    fun provideMediaDatabase(context: Context): MediaDatabase = Room.databaseBuilder(
         context = context,
         klass = MediaDatabase::class.java,
         name = MediaDatabase.DATABASE_NAME,
@@ -35,7 +27,8 @@ object DatabaseModule {
             MediaDatabase.MIGRATION_10_11,
             MediaDatabase.MIGRATION_11_12,
             MediaDatabase.MIGRATION_12_13,
+            MediaDatabase.MIGRATION_13_14,
         )
-        fallbackToDestructiveMigration(false)
+        fallbackToDestructiveMigration(dropAllTables = false)
     }.build()
 }

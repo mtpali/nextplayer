@@ -7,23 +7,37 @@ import org.junit.Test
 class PlayerActivityTest {
 
     @Test
-    fun currentUriWithExplicitQueueStartsNewPlaybackQueue() {
+    fun currentUriWithExplicitPlaylistStartsNewPlaybackQueue() {
         assertFalse(
             shouldResumeExistingPlayback(
                 returningFromBackground = false,
                 isRequestedUriCurrent = true,
-                hasExplicitQueue = true,
+                hasExplicitPlaylist = true,
+                hasNextMediaItem = true,
             ),
         )
     }
 
     @Test
-    fun currentUriWithoutExplicitQueueResumesExistingPlayback() {
+    fun currentUriWithNextItemResumesExistingPlaylist() {
         assertTrue(
             shouldResumeExistingPlayback(
                 returningFromBackground = false,
                 isRequestedUriCurrent = true,
-                hasExplicitQueue = false,
+                hasExplicitPlaylist = false,
+                hasNextMediaItem = true,
+            ),
+        )
+    }
+
+    @Test
+    fun currentUriWithoutNextItemRebuildsAutomaticPlaylist() {
+        assertFalse(
+            shouldResumeExistingPlayback(
+                returningFromBackground = false,
+                isRequestedUriCurrent = true,
+                hasExplicitPlaylist = false,
+                hasNextMediaItem = false,
             ),
         )
     }
@@ -34,7 +48,8 @@ class PlayerActivityTest {
             shouldResumeExistingPlayback(
                 returningFromBackground = true,
                 isRequestedUriCurrent = true,
-                hasExplicitQueue = true,
+                hasExplicitPlaylist = true,
+                hasNextMediaItem = false,
             ),
         )
     }

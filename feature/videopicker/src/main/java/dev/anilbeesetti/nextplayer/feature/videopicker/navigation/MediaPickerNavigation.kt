@@ -2,21 +2,20 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.SideEffect
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerScreen
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerViewModel
 import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Serializable
-data class MediaPickerRoute(
-    val folderId: String? = null,
-) : NavKey
+data class MediaPickerRoute(val folderId: String? = null) : NavKey
 
 fun NavBackStack<NavKey>.navigateToMediaPickerScreen(folderId: String) {
-    add(MediaPickerRoute(folderId))
+    add(element = MediaPickerRoute(folderId = folderId))
 }
 
 fun EntryProviderScope<NavKey>.mediaPickerEntry(
@@ -36,11 +35,11 @@ fun EntryProviderScope<NavKey>.mediaPickerEntry(
             openSettings = onSettingsClick,
             openSearch = onSearchClick,
         )
-        val viewModel = hiltViewModel<MediaPickerViewModel, MediaPickerViewModel.Factory>(
-            creationCallback = { factory ->
-                factory.create(
-                    input = MediaPickerViewModel.Input(folderId = key.folderId),
-                    output = output,
+        val viewModel = koinViewModel<MediaPickerViewModel>(
+            parameters = {
+                parametersOf(
+                    MediaPickerViewModel.Input(folderId = key.folderId),
+                    output,
                 )
             },
         )

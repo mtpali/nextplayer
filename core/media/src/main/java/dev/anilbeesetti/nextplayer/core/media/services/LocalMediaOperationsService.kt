@@ -24,7 +24,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getPath
 import dev.anilbeesetti.nextplayer.core.common.extensions.scanPaths
@@ -33,8 +32,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -49,10 +46,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-@Singleton
-class LocalMediaOperationsService @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : MediaOperationsService {
+@org.koin.core.annotation.Single
+class LocalMediaOperationsService(private val context: Context) : MediaOperationsService {
 
     private lateinit var activity: Activity
     private val contentResolver = context.contentResolver
@@ -62,7 +57,10 @@ class LocalMediaOperationsService @Inject constructor(
     private var writePermissionLauncher: ActivityResultLauncher<String>? = null
 
     override fun initialize(activity: ComponentActivity) {
-        initialize(activity, activity.activityResultRegistry)
+        initialize(
+            activity,
+            activity.activityResultRegistry,
+        )
     }
 
     internal fun initialize(activity: ComponentActivity, registry: ActivityResultRegistry) {
@@ -88,40 +86,48 @@ class LocalMediaOperationsService @Inject constructor(
         })
     }
 
-    override suspend fun deleteMedia(uris: List<Uri>, permanently: Boolean): Boolean = withContext(Dispatchers.IO) {
-        return@withContext try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                if (permanently) deleteMediaR(uris) else trashMediaR(uris)
-            } else {
-                deleteMediaBelowR(uris)
+    override suspend fun deleteMedia(uris: List<Uri>, permanently: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            return@withContext try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    if (permanently) deleteMediaR(uris) else trashMediaR(uris)
+                } else {
+                    deleteMediaBelowR(uris)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            false
         }
-    }
 
     /** Keep a cancelled request registered until its result arrives, so it cannot finish a later request. */
-    private suspend fun awaitActivityResult(launch: () -> Unit): Boolean = withContext(Dispatchers.Main.immediate) {
-        activityRequestMutex.withLock {
-            val result = CompletableDeferred<Boolean>()
-            pendingActivityResult = result
-            try {
-                launch()
-                withContext(NonCancellable) { result.await() }
-            } finally {
-                pendingActivityResult = null
+    private suspend fun awaitActivityResult(launch: () -> Unit): Boolean =
+        withContext(Dispatchers.Main.immediate) {
+            activityRequestMutex.withLock {
+                val result = CompletableDeferred<Boolean>()
+                pendingActivityResult = result
+                try {
+                    launch()
+                    withContext(NonCancellable) { result.await() }
+                } finally {
+                    pendingActivityResult = null
+                }
             }
         }
-    }
 
-    private suspend fun requestMediaPermission(intent: PendingIntent): Boolean = awaitActivityResult {
-        checkNotNull(mediaRequestLauncher).launch(IntentSenderRequest.Builder(intent).build())
-    }
+    private suspend fun requestMediaPermission(intent: PendingIntent): Boolean =
+        awaitActivityResult {
+            checkNotNull(mediaRequestLauncher).launch(IntentSenderRequest.Builder(intent).build())
+        }
 
     private suspend fun requestLegacyWritePermission(): Boolean {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
             return true
         }
         return awaitActivityResult {
@@ -131,9 +137,15 @@ class LocalMediaOperationsService @Inject constructor(
 
     override suspend fun renameMedia(uri: Uri, to: String): Boolean = withContext(Dispatchers.IO) {
         return@withContext if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            renameMediaR(uri, to)
+            renameMediaR(
+                uri,
+                to,
+            )
         } else {
-            renameMediaBelowR(uri, to)
+            renameMediaBelowR(
+                uri,
+                to,
+            )
         }
     }
 
@@ -142,16 +154,20 @@ class LocalMediaOperationsService @Inject constructor(
             Intent().apply {
                 type = "video/*"
                 action = Intent.ACTION_SEND_MULTIPLE
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                putParcelableArrayListExtra(
+                    Intent.EXTRA_STREAM,
+                    ArrayList(uris),
+                )
             },
             null,
         )
         activity.startActivity(intent)
     }
 
-    override suspend fun moveMedia(targets: Map<Uri, File>): Map<Uri, File?> {
-        return moveMedia(targets, onMoveCommitted = null)
-    }
+    override suspend fun moveMedia(targets: Map<Uri, File>): Map<Uri, File?> = moveMedia(
+        targets,
+        onMoveCommitted = null,
+    )
 
     /**
      * The internal callback is a deterministic synchronization seam for commit-boundary tests.
@@ -191,7 +207,12 @@ class LocalMediaOperationsService @Inject constructor(
                             null
                         } else {
                             destination.parentFile?.mkdirs()
-                            moveFileWithoutOverwrite(sourceFile, destination) { callerJob?.ensureActive() }
+                            moveFileWithoutOverwrite(
+                                sourceFile,
+                                destination,
+                            ) {
+                                callerJob?.ensureActive()
+                            }
                         }
                     } catch (e: CancellationException) {
                         if (!moveCommitted) throw e
@@ -228,7 +249,11 @@ class LocalMediaOperationsService @Inject constructor(
                         ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
-                        output.write(buffer, 0, read)
+                        output.write(
+                            buffer,
+                            0,
+                            read,
+                        )
                         copied += read
                     }
                     output.fd.sync()
@@ -261,7 +286,12 @@ class LocalMediaOperationsService @Inject constructor(
 
         // Moving a file into the folder it already lives in is a no-op, so keep those aside.
         val (sameFolder, sources) = if (mode == TransferMode.MOVE) {
-            uris.partition { isInFolder(it, destinationDir) }
+            uris.partition {
+                isInFolder(
+                    it,
+                    destinationDir,
+                )
+            }
         } else {
             emptyList<Uri>() to uris
         }
@@ -291,7 +321,12 @@ class LocalMediaOperationsService @Inject constructor(
             emit(TransferEvent.Progress(progress(0)))
             if (name == null) return@forEachIndexed
 
-            val copied = copyToDocument(source, destinationDir, name, currentTotal) { copiedSoFar ->
+            val copied = copyToDocument(
+                source,
+                destinationDir,
+                name,
+                currentTotal,
+            ) { copiedSoFar ->
                 emit(TransferEvent.Progress(progress(copiedSoFar)))
             } ?: return@forEachIndexed
 
@@ -339,16 +374,29 @@ class LocalMediaOperationsService @Inject constructor(
         val mimeType = MimeTypeMap.getSingleton()
             .getMimeTypeFromExtension(File(name).extension.lowercase()) ?: "video/*"
         val destUri = runCatching {
-            DocumentsContract.createDocument(contentResolver, destinationDir, mimeType, name)
+            DocumentsContract.createDocument(
+                contentResolver,
+                destinationDir,
+                mimeType,
+                name,
+            )
         }.getOrNull() ?: return null
 
         return try {
             val bytes = contentResolver.openInputStream(source)?.use { input ->
                 contentResolver.openOutputStream(destUri)?.use { output ->
-                    copyStream(input, output, expectedSize, onProgress)
+                    copyStream(
+                        input,
+                        output,
+                        expectedSize,
+                        onProgress,
+                    )
                 } ?: error("Unable to open output stream for $destUri")
             } ?: error("Unable to open input stream for $source")
-            CopyResult(destUri, bytes)
+            CopyResult(
+                destUri,
+                bytes,
+            )
         } catch (e: CancellationException) {
             deleteDocumentQuietly(destUri)
             throw e
@@ -359,7 +407,12 @@ class LocalMediaOperationsService @Inject constructor(
     }
 
     private fun deleteDocumentQuietly(uri: Uri) {
-        runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+        runCatching {
+            DocumentsContract.deleteDocument(
+                contentResolver,
+                uri,
+            )
+        }
     }
 
     private fun Uri.toTreeDocumentUri(): Uri = DocumentsContract.buildDocumentUriUsingTree(
@@ -368,7 +421,10 @@ class LocalMediaOperationsService @Inject constructor(
     )
 
     private fun sizeOf(uri: Uri): Long = runCatching {
-        contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize.coerceAtLeast(0) }
+        contentResolver.openFileDescriptor(
+            uri,
+            "r",
+        )?.use { it.statSize.coerceAtLeast(0) }
     }.getOrNull() ?: 0L
 
     private suspend fun copyStream(
@@ -378,13 +434,20 @@ class LocalMediaOperationsService @Inject constructor(
         onCopied: suspend (Long) -> Unit,
     ): Long {
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        val reportThreshold = maxOf(expectedTotal / 100, 64L * 1024)
+        val reportThreshold = maxOf(
+            expectedTotal / 100,
+            64L * 1024,
+        )
         var copied = 0L
         var lastReported = 0L
         while (true) {
             val read = input.read(buffer)
             if (read < 0) break
-            output.write(buffer, 0, read)
+            output.write(
+                buffer,
+                0,
+                read,
+            )
             copied += read
             if (copied - lastReported >= reportThreshold) {
                 onCopied(copied)
@@ -404,8 +467,12 @@ class LocalMediaOperationsService @Inject constructor(
     )
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun requestWriteR(uris: List<Uri>): Boolean =
-        requestMediaPermission(MediaStore.createWriteRequest(contentResolver, uris))
+    private suspend fun requestWriteR(uris: List<Uri>): Boolean = requestMediaPermission(
+        MediaStore.createWriteRequest(
+            contentResolver,
+            uris,
+        ),
+    )
 
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun deleteMediaR(uris: List<Uri>): Boolean = runMediaRequests(
@@ -415,19 +482,35 @@ class LocalMediaOperationsService @Inject constructor(
     )
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun trashMediaR(uris: List<Uri>, trashed: Boolean = true): Boolean = runMediaRequests(
-        items = uris,
-        itemExists = ::mediaExists,
-        request = { requestTrashR(it, trashed) },
-    )
+    private suspend fun trashMediaR(uris: List<Uri>, trashed: Boolean = true): Boolean =
+        runMediaRequests(
+            items = uris,
+            itemExists = ::mediaExists,
+            request = {
+                requestTrashR(
+                    it,
+                    trashed,
+                )
+            },
+        )
 
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun requestTrashR(uris: List<Uri>, trashed: Boolean): Boolean =
-        requestMediaPermission(MediaStore.createTrashRequest(contentResolver, uris, trashed))
+        requestMediaPermission(
+            MediaStore.createTrashRequest(
+                contentResolver,
+                uris,
+                trashed,
+            ),
+        )
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun requestDeleteR(uris: List<Uri>): Boolean =
-        requestMediaPermission(MediaStore.createDeleteRequest(contentResolver, uris))
+    private suspend fun requestDeleteR(uris: List<Uri>): Boolean = requestMediaPermission(
+        MediaStore.createDeleteRequest(
+            contentResolver,
+            uris,
+        ),
+    )
 
     private fun mediaExists(uri: Uri): Boolean {
         val cursor = checkNotNull(
@@ -444,16 +527,27 @@ class LocalMediaOperationsService @Inject constructor(
 
     private suspend fun deleteMediaBelowR(uris: List<Uri>): Boolean {
         if (uris.isEmpty()) return true
-        val legacyStorage = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy()
+        val legacyStorage =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy()
         if (legacyStorage && !requestLegacyWritePermission()) return false
 
         return uris.distinct().map { uri ->
             val deleted = try {
-                contentResolver.delete(uri, null, null)
+                contentResolver.delete(
+                    uri,
+                    null,
+                    null,
+                )
             } catch (e: SecurityException) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    e is RecoverableSecurityException
+                ) {
                     if (!requestMediaPermission(e.userAction.actionIntent)) return false
-                    contentResolver.delete(uri, null, null)
+                    contentResolver.delete(
+                        uri,
+                        null,
+                        null,
+                    )
                 } else {
                     throw e
                 }
@@ -468,27 +562,40 @@ class LocalMediaOperationsService @Inject constructor(
         return contentResolver.updateMedia(
             uri = uri,
             contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, to)
+                put(
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    to,
+                )
             },
         )
     }
 
-    private suspend fun renameMediaBelowR(uri: Uri, to: String): Boolean {
-        return runCatching {
-            val oldFile = context.getPath(uri)?.let { File(it) } ?: throw Error()
-            val newFile = File(oldFile.parentFile, to)
-            oldFile.renameTo(newFile).also { success ->
-                if (success) {
-                    contentResolver.updateMedia(
-                        uri = uri,
-                        contentValues = ContentValues().apply {
-                            put(MediaStore.Files.FileColumns.DISPLAY_NAME, to)
-                            put(MediaStore.Files.FileColumns.TITLE, to)
-                            put(MediaStore.Files.FileColumns.DATA, newFile.path)
-                        },
-                    )
-                }
+    private suspend fun renameMediaBelowR(uri: Uri, to: String): Boolean = runCatching {
+        val oldFile = context.getPath(uri)?.let { File(it) } ?: throw Error()
+        val newFile = File(
+            oldFile.parentFile,
+            to,
+        )
+        oldFile.renameTo(newFile).also { success ->
+            if (success) {
+                contentResolver.updateMedia(
+                    uri = uri,
+                    contentValues = ContentValues().apply {
+                        put(
+                            MediaStore.Files.FileColumns.DISPLAY_NAME,
+                            to,
+                        )
+                        put(
+                            MediaStore.Files.FileColumns.TITLE,
+                            to,
+                        )
+                        put(
+                            MediaStore.Files.FileColumns.DATA,
+                            newFile.path,
+                        )
+                    },
+                )
             }
-        }.getOrNull() ?: false
-    }
+        }
+    }.getOrNull() ?: false
 }

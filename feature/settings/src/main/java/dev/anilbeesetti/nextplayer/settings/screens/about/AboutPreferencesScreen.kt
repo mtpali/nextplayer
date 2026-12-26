@@ -47,9 +47,7 @@ fun AboutPreferencesScreen(viewModel: AboutPreferencesViewModel) {
 }
 
 @Composable
-private fun AboutPreferencesScreenContent(
-    onAction: (AboutPreferencesAction) -> Unit,
-) {
+private fun AboutPreferencesScreenContent(onAction: (AboutPreferencesAction) -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val listFocusRequester = rememberTvListFocusRequester()
@@ -105,14 +103,20 @@ private fun AboutPreferencesScreenContent(
                 .verticalScroll(rememberScrollState())
                 .tvListFocus(listFocusRequester)
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 20.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             buttons.forEach { button ->
                 SimpleAboutButton(
                     button = button,
                     onClick = {
-                        uriHandler.openUriOrShowToast(button.destination, context)
+                        uriHandler.openUriOrShowToast(
+                            button.destination,
+                            context,
+                        )
                     },
                 )
             }
@@ -121,10 +125,7 @@ private fun AboutPreferencesScreenContent(
 }
 
 @Composable
-private fun SimpleAboutButton(
-    button: AboutButton,
-    onClick: () -> Unit,
-) {
+private fun SimpleAboutButton(button: AboutButton, onClick: () -> Unit) {
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -136,7 +137,10 @@ private fun SimpleAboutButton(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 18.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 18.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -181,7 +185,11 @@ internal fun UriHandler.openUriOrShowToast(uri: String, context: Context) {
     try {
         openUri(uri)
     } catch (_: Exception) {
-        Toast.makeText(context, context.getString(R.string.error_opening_link), Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            context.getString(R.string.error_opening_link),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 }
 
@@ -189,38 +197,244 @@ private object SocialDestinations {
     private const val KEY = 55
 
     fun firstLabel(): String = decode(
-        126, 89, 68, 67, 86, 80, 69, 86, 90, 23, 6, 23, 13, 23, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86,
+        126,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        23,
+        6,
+        23,
+        13,
+        23,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
     )
 
     fun secondLabel(): String = decode(
-        126, 89, 68, 67, 86, 80, 69, 86, 90, 23, 5, 23, 13, 23, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86, 5,
+        126,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        23,
+        5,
+        23,
+        13,
+        23,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
+        5,
     )
 
     fun thirdLabel(): String = decode(
-        126, 89, 68, 67, 86, 80, 69, 86, 90, 23, 4, 23, 13, 23, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86, 86,
+        126,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        23,
+        4,
+        23,
+        13,
+        23,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
+        86,
     )
 
     fun developerLabel(): String = decode(
-        115, 82, 65, 82, 91, 88, 71, 82, 83, 23, 117, 78, 23, 118, 123, 126, 23, 122, 99, 103,
+        115,
+        82,
+        65,
+        82,
+        91,
+        88,
+        71,
+        82,
+        83,
+        23,
+        117,
+        78,
+        23,
+        118,
+        123,
+        126,
+        23,
+        122,
+        99,
+        103,
     )
 
     fun firstInstagram(): String = decode(
-        95, 67, 67, 71, 68, 13, 24, 24, 94, 89, 68, 67, 86, 80, 69, 86, 90,
-        25, 84, 88, 90, 24, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86,
+        95,
+        67,
+        67,
+        71,
+        68,
+        13,
+        24,
+        24,
+        94,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        25,
+        84,
+        88,
+        90,
+        24,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
     )
 
     fun secondInstagram(): String = decode(
-        95, 67, 67, 71, 68, 13, 24, 24, 94, 89, 68, 67, 86, 80, 69, 86, 90,
-        25, 84, 88, 90, 24, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86, 5,
+        95,
+        67,
+        67,
+        71,
+        68,
+        13,
+        24,
+        24,
+        94,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        25,
+        84,
+        88,
+        90,
+        24,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
+        5,
     )
 
     fun thirdInstagram(): String = decode(
-        95, 67, 67, 71, 68, 13, 24, 24, 94, 89, 68, 67, 86, 80, 69, 86, 90,
-        25, 84, 88, 90, 24, 90, 88, 85, 94, 91, 82, 25, 67, 94, 89, 86, 86,
+        95,
+        67,
+        67,
+        71,
+        68,
+        13,
+        24,
+        24,
+        94,
+        89,
+        68,
+        67,
+        86,
+        80,
+        69,
+        86,
+        90,
+        25,
+        84,
+        88,
+        90,
+        24,
+        90,
+        88,
+        85,
+        94,
+        91,
+        82,
+        25,
+        67,
+        94,
+        89,
+        86,
+        86,
     )
 
     fun telegram(): String = decode(
-        95, 67, 67, 71, 68, 13, 24, 24, 67, 25, 90, 82, 24, 97, 103, 121, 14, 1, 4,
+        95,
+        67,
+        67,
+        71,
+        68,
+        13,
+        24,
+        24,
+        67,
+        25,
+        90,
+        82,
+        24,
+        97,
+        103,
+        121,
+        14,
+        1,
+        4,
     )
 
     private fun decode(vararg encoded: Int): String = buildString(encoded.size) {

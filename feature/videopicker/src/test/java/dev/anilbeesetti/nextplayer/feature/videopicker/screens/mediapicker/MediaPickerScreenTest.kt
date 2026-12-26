@@ -50,10 +50,19 @@ class MediaPickerScreenTest {
         showVideo()
         composeRule.onNodeWithText("Clip.mp4").performTouchInput { longClick() }
 
-        listOf("Play", "Copy", "Move").forEach { title ->
+        listOf(
+            "Play",
+            "Copy",
+            "Move",
+        ).forEach { title ->
             composeRule.onNodeWithText(title).assertDoesNotExist()
         }
-        listOf("Rename", "Share", "Info", "Delete").forEach { title ->
+        listOf(
+            "Rename",
+            "Share",
+            "Info",
+            "Delete",
+        ).forEach { title ->
             composeRule.onNodeWithText(title).assertIsDisplayed()
         }
     }
@@ -68,7 +77,12 @@ class MediaPickerScreenTest {
         composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
 
         assertEquals(
-            listOf(MediaPickerAction.DeleteSelectedItems(setOf(video.toSelectedVideo()), permanently = true)),
+            listOf(
+                MediaPickerAction.DeleteSelectedItems(
+                    setOf(video.toSelectedVideo()),
+                    permanently = true,
+                ),
+            ),
             actions.filterIsInstance<MediaPickerAction.DeleteSelectedItems>(),
         )
     }
@@ -88,13 +102,21 @@ class MediaPickerScreenTest {
     private fun showVideo(onAction: (MediaPickerAction) -> Unit = {}): Video {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
-        val video = Video.sample.copy(nameWithExtension = "Clip.mp4", uriString = "content://media/external/video/media/42")
+        val video = Video.sample.copy(
+            nameWithExtension = "Clip.mp4",
+            uriString = "content://media/external/video/media/42",
+        )
         composeRule.setContent {
             NextPlayerTheme {
                 MediaPickerScreenContent(
                     state = MediaPickerUiState(
                         folderName = "Movies",
-                        mediaDataState = DataState.Success(MediaHolder(listOf(video), emptyList())),
+                        mediaDataState = DataState.Success(
+                            MediaHolder(
+                                listOf(video),
+                                emptyList(),
+                            ),
+                        ),
                     ),
                     onAction = onAction,
                 )
@@ -108,14 +130,25 @@ class MediaPickerScreenTest {
     fun tvFolderFabUpReturnsToTheVideoInsteadOfSettings() {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
-        shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
-        val video = Video.sample.copy(nameWithExtension = "Clip.mp4", uriString = "content://video/1")
+        shadowOf(application.packageManager).setSystemFeature(
+            PackageManager.FEATURE_LEANBACK,
+            true,
+        )
+        val video = Video.sample.copy(
+            nameWithExtension = "Clip.mp4",
+            uriString = "content://video/1",
+        )
         composeRule.setContent {
             NextPlayerTheme {
                 MediaPickerScreenContent(
                     state = MediaPickerUiState(
                         folderName = "Movies",
-                        mediaDataState = DataState.Success(MediaHolder(listOf(video), emptyList())),
+                        mediaDataState = DataState.Success(
+                            MediaHolder(
+                                listOf(video),
+                                emptyList(),
+                            ),
+                        ),
                     ),
                 )
             }

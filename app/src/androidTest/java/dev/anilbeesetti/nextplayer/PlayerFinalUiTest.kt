@@ -32,13 +32,18 @@ class PlayerFinalUiTest {
     @Before
     fun awaitHome() {
         composeRule.waitUntil(30_000) {
-            composeRule.onAllNodesWithContentDescription(text(R.string.menu)).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithContentDescription(
+                text(R.string.menu),
+            ).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     @Test
     fun navigationHasOnlyHomeAndNetworkAfterRecreation() {
-        val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        val tab = SemanticsMatcher.expectValue(
+            SemanticsProperties.Role,
+            Role.Tab,
+        )
         composeRule.onAllNodes(tab).assertCountEquals(2)
         composeRule.onNodeWithContentDescription(text(R.string.network)).performClick()
         composeRule.onNodeWithContentDescription(text(R.string.home)).performClick()

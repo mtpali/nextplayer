@@ -39,7 +39,11 @@ class TopLevelNavigationTest {
         state.switchTo(TopLevelDestination.MEDIA.route)
 
         assertEquals(
-            listOf(TopLevelDestination.MEDIA.route, SettingsRoute, SubtitlePreferencesRoute),
+            listOf(
+                TopLevelDestination.MEDIA.route,
+                SettingsRoute,
+                SubtitlePreferencesRoute,
+            ),
             state.currentStack,
         )
     }
@@ -55,7 +59,10 @@ class TopLevelNavigationTest {
             selectedIndexState = mutableIntStateOf(2),
         )
 
-        assertEquals(TopLevelDestination.MEDIA.route, state.topLevelRoute)
+        assertEquals(
+            TopLevelDestination.MEDIA.route,
+            state.topLevelRoute,
+        )
     }
 
     @Test
@@ -70,7 +77,14 @@ class TopLevelNavigationTest {
         )
         for (dest in TopLevelDestination.entries) {
             assert(state.topLevelContentKeys.contains(dest.route))
-            assert(state.topLevelContentKeys.contains(Pair("${dest.route}", "${dest.route::class}")))
+            assert(
+                state.topLevelContentKeys.contains(
+                    Pair(
+                        "${dest.route}",
+                        "${dest.route::class}",
+                    ),
+                ),
+            )
         }
     }
 }

@@ -28,8 +28,18 @@ jobs:
           validate-wrappers: true
           gradle-home-cache-cleanup: true
 
-      - name: Build ARMv7 debug and minified APKs
-        run: ./gradlew assembleDebug assembleRelease-with-debug-signing
+      - name: Build ARM64 minified APK
+        run: ./gradlew :app:assembleRelease-with-debug-signing
+
+      - name: Verify the single ARM64 APK and R8 output
+        run: |
+          set -eu
+          out=app/build/outputs
+          apk="$out/apk/release-with-debug-signing/app-arm64-v8a-release-with-debug-signing.apk"
+          test -s "$out/mapping/release-with-debug-signing/mapping.txt"
+          test "$(find "$out/apk" -name '*.apk' | wc -l)" -eq 1
+          test "$(unzip -Z1 "$apk" | awk -F/ '/^lib\/.*\.so$/ {print $2}' | sort -u)" = arm64-v8a
+          sha256sum "$apk"
 
       - name: Run Local Tests
         run: ./gradlew test
@@ -37,11 +47,12 @@ jobs:
       - name: Lint Checks
         run: ./gradlew ktlintCheck
 
-      - name: Upload Player ARMv7 APK
+      - name: Upload Player ARM64 APK
         uses: actions/upload-artifact@v7
         with:
-          name: Player-armv7
-          path: ./app/build/outputs/apk/release-with-debug-signing/app-armeabi-v7a-release-with-debug-signing.apk
+          if-no-files-found: error
+          name: Player-arm64-v8a
+          path: ./app/build/outputs/apk/release-with-debug-signing/app-arm64-v8a-release-with-debug-signing.apk
 
       - name: Upload build reports
         if: always()
