@@ -3,9 +3,11 @@ package dev.anilbeesetti.nextplayer.navigation
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import dev.anilbeesetti.nextplayer.settings.navigation.SettingsRoute
 import dev.anilbeesetti.nextplayer.settings.navigation.SubtitlePreferencesRoute
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TopLevelNavigationTest {
@@ -73,18 +75,16 @@ class TopLevelNavigationTest {
         val state = TopLevelNavState(
             destinations = TopLevelDestination.entries,
             backStacks = stacks,
-            selectedIndexState = mutableIntStateOf(0),
+            selectedIndexState = mutableIntStateOf(value = 0),
         )
+        val provider = entryProvider<NavKey> {
+            TopLevelDestination.entries.forEach { destination ->
+                entry(key = destination.route) {}
+            }
+        }
         for (dest in TopLevelDestination.entries) {
-            assert(state.topLevelContentKeys.contains(dest.route))
-            assert(
-                state.topLevelContentKeys.contains(
-                    Pair(
-                        "${dest.route}",
-                        "${dest.route::class}",
-                    ),
-                ),
-            )
+            assertTrue(state.topLevelContentKeys.contains(dest.route))
+            assertTrue(state.topLevelContentKeys.contains(provider(dest.route).contentKey))
         }
     }
 }
