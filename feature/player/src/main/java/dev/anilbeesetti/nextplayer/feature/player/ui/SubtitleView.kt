@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat.getSystemService
@@ -57,6 +58,16 @@ fun SubtitleView(
     isInPictureInPictureMode: Boolean,
     configuration: SubtitleConfiguration,
 ) {
+    val context = LocalContext.current
+    val appStyle = remember(
+        context,
+        configuration.font,
+        configuration.customFontId,
+        configuration.textBold,
+        configuration.textColor,
+        configuration.showBackground,
+        configuration.blackShadow,
+    ) { configuration.toCaptionStyle(context) }
     val canReposition = cuesState.canReposition
     val highlighted = canReposition && positionState.isHighlighted
     // Playback keeps going while the subtitle is moved; the text on screen stays put until release.
@@ -122,6 +133,7 @@ fun SubtitleView(
                     createCaptionStyle(
                         context,
                         configuration,
+                        appStyle = appStyle,
                         highlighted = false,
                     ),
                 )
@@ -143,6 +155,7 @@ fun SubtitleView(
                 createCaptionStyle(
                     context = subtitleView.context,
                     configuration = configuration,
+                    appStyle = appStyle,
                     highlighted = highlighted,
                 ),
             )
@@ -221,6 +234,7 @@ internal fun measureDrawnBounds(view: View): Rect? {
 private fun createCaptionStyle(
     context: Context,
     configuration: SubtitleConfiguration,
+    appStyle: CaptionStyleCompat,
     highlighted: Boolean,
 ): CaptionStyleCompat {
     val captioningManager = getSystemService(
@@ -233,7 +247,7 @@ private fun createCaptionStyle(
         null
     }
     val style = configuration.resolveCaptionStyle(
-        configuration.toCaptionStyle(context),
+        appStyle,
         systemStyle,
     )
     if (!highlighted) return style

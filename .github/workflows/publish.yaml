@@ -63,7 +63,7 @@ jobs:
 
       - name: Rename Files
         run: |
-          mv app/build/outputs/apk/release/app-armeabi-v7a-release.apk app/build/outputs/apk/release/Player-v${{ env.VERSION_NAME }}-armv7.apk
+          mv app/build/outputs/apk/release/app-arm64-v8a-release.apk app/build/outputs/apk/release/Player-v${{ env.VERSION_NAME }}-arm64-v8a.apk
 
       - name: Create Draft Release
         id: create_draft_release

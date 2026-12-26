@@ -34,7 +34,7 @@ class SearchScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun selectAllAndPlaySearchResults() {
+    fun selectAllAndShareSearchResults() {
         val videos = listOf(
             video(1),
             video(2),
@@ -53,7 +53,9 @@ class SearchScreenTest {
             }
         }
 
-        composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithText(videos.first().nameWithExtension).performTouchInput {
+            longClick()
+        }
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.select_all),
         )
@@ -66,10 +68,12 @@ class SearchScreenTest {
             ),
         )
             .assertIsDisplayed()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.play)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.share)).performClick()
 
         assertEquals(
-            listOf(MediaPickerAction.PlaySelectedItems(videos.map(Video::toSelectedVideo).toSet())),
+            listOf(
+                MediaPickerAction.ShareSelectedItems(videos.map(Video::toSelectedVideo).toSet()),
+            ),
             actions,
         )
     }
@@ -98,8 +102,8 @@ class SearchScreenTest {
             }
         }
 
-        composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithText(second.displayName).performClick()
+        composeRule.onNodeWithText(first.nameWithExtension).performTouchInput { longClick() }
+        composeRule.onNodeWithText(second.nameWithExtension).performClick()
         composeRule.runOnIdle { results = SearchResults(videos = listOf(second)) }
         composeRule.onNodeWithText(
             composeRule.activity.getString(
@@ -119,7 +123,7 @@ class SearchScreenTest {
             ),
         )
             .assertDoesNotExist()
-        composeRule.onNodeWithText(second.displayName).assertIsDisplayed()
+        composeRule.onNodeWithText(second.nameWithExtension).assertIsDisplayed()
     }
 
     @Test
@@ -138,7 +142,7 @@ class SearchScreenTest {
             }
         }
 
-        val result = composeRule.onNodeWithText(video.displayName)
+        val result = composeRule.onNodeWithText(video.nameWithExtension)
         result.performTouchInput { longClick() }
         result.assertIsSelected()
 

@@ -83,6 +83,8 @@ android {
     }
 
     packaging {
+        // Compress native decoders in the standalone APK. Android extracts them on install.
+        jniLibs.useLegacyPackaging = true
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }

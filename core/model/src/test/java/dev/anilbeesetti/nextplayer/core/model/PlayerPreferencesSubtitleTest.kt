@@ -4,9 +4,19 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerPreferencesSubtitleTest {
+    @Test
+    fun customAppearanceKeepsStyledSubtitlesAsText() {
+        val preferences = PlayerPreferences(applyEmbeddedStyles = true)
+        assertTrue(preferences.renderEmbeddedStyles)
+        assertFalse(preferences.copy(subtitleFont = Font.CUSTOM).renderEmbeddedStyles)
+        assertFalse(preferences.copy(subtitleTextColor = -256).renderEmbeddedStyles)
+        assertFalse(preferences.copy(subtitleBlackShadow = true).renderEmbeddedStyles)
+    }
+
     @Test
     fun `old subtitle settings retain defaults for new appearance options`() {
         val preferences = Json.decodeFromString(

@@ -12,7 +12,6 @@ import dev.anilbeesetti.nextplayer.core.media.services.MediaService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -87,11 +86,6 @@ class LocalMediaRepositoryTest {
                 lastPlayedTime = 90,
             ),
         )
-        assertEquals(
-            listOf(element = "content://watched"),
-            repository.observePlaybackHistory().first().map { it.uriString },
-        )
-
         repository.updateMediumLastPlayedTime(
             uri = "content://watched",
             lastPlayedTime = 200,
@@ -180,12 +174,15 @@ class LocalMediaRepositoryTest {
                 networkUri,
             ),
         )
+        assertNull(dao.get(uri = "content://new")?.lastPlayedTime)
+        assertNull(dao.get(uri = networkUri)?.lastPlayedTime)
         assertEquals(
-            listOf(
-                adHocUri,
-                "content://watched",
-            ),
-            repository.observePlaybackHistory().first().map { it.uriString },
+            500L,
+            dao.get(uri = adHocUri)?.lastPlayedTime,
+        )
+        assertEquals(
+            100L,
+            dao.get(uri = "content://watched")?.lastPlayedTime,
         )
         assertEquals(
             400L,

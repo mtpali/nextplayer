@@ -88,11 +88,6 @@ data class PlayerPreferences(
 // Styled ASS/SSA can be rasterized before Media3 receives a cue. Keep text
 // available to the custom renderer whenever the user explicitly styles it.
 val PlayerPreferences.renderEmbeddedStyles: Boolean
-    get() = applyEmbeddedStyles && (
-        useSystemCaptionStyle ||
-            (
-                subtitleFont != Font.CUSTOM &&
-                    subtitleTextColor == PlayerPreferences.DEFAULT_SUBTITLE_TEXT_COLOR &&
-                    !subtitleBlackShadow
-                )
-        )
+    get() = applyEmbeddedStyles && subtitleFont != Font.CUSTOM &&
+        subtitleTextColor == PlayerPreferences.DEFAULT_SUBTITLE_TEXT_COLOR &&
+        !subtitleBlackShadow

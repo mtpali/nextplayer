@@ -37,8 +37,10 @@ class Migration11To14Test {
                     "VALUES ('content://video', 42, '', 1, 0, 1)",
             )
             execSQL(
-                "INSERT INTO hidden_video (vault_path, original_path, display_name, hidden_at) " +
-                    "VALUES ('/private/video.mp4', '/Movies/video.mp4', 'video.mp4', 123)",
+                "INSERT INTO hidden_video (vault_path, original_path, display_name, " +
+                    "duration, size, width, height, hidden_at) " +
+                    "VALUES ('/private/video.mp4', '/Movies/video.mp4', " +
+                    "'video.mp4', 0, 0, 0, 0, 123)",
             )
             close()
         }
