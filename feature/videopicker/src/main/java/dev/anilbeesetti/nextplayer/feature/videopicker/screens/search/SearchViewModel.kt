@@ -3,10 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.search
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.SearchHistoryRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetPopularFoldersUseCase
@@ -24,14 +20,16 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = SearchViewModel.Factory::class)
-class SearchViewModel @AssistedInject constructor(
+@KoinViewModel
+class SearchViewModel(
     private val searchMediaUseCase: SearchMediaUseCase,
     private val getPopularFoldersUseCase: GetPopularFoldersUseCase,
     private val searchHistoryRepository: SearchHistoryRepository,
     private val preferencesRepository: PreferencesRepository,
-    @Assisted internal var output: Output,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<SearchUiState, SearchUiEvent>() {
 
     data class Output(
@@ -40,15 +38,10 @@ class SearchViewModel @AssistedInject constructor(
         val openFolder: (String) -> Unit,
     )
 
-    @AssistedFactory
-    interface Factory {
-        fun create(output: Output): SearchViewModel
-    }
-
-    private val stateInternal = MutableStateFlow(SearchUiState())
+    private val stateInternal = MutableStateFlow(value = SearchUiState())
     override val state: StateFlow<SearchUiState> = stateInternal.asStateFlow()
 
-    private val searchQuery = MutableStateFlow("")
+    private val searchQuery = MutableStateFlow(value = "")
 
     init {
         collectSearchHistory()
@@ -81,14 +74,15 @@ class SearchViewModel @AssistedInject constructor(
         }
     }
 
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    @OptIn(
+        FlowPreview::class,
+        ExperimentalCoroutinesApi::class,
+    )
     private fun collectSearchResults() {
         viewModelScope.launch {
             searchQuery
-                .debounce(SEARCH_DEBOUNCE_MS)
-                .flatMapLatest { query ->
-                    searchMediaUseCase(query)
-                }
+                .debounce(timeoutMillis = SEARCH_DEBOUNCE_MS)
+                .flatMapLatest { query -> searchMediaUseCase(query) }
                 .collect { results ->
                     stateInternal.update {
                         it.copy(
@@ -105,7 +99,6 @@ class SearchViewModel @AssistedInject constructor(
             is SearchUiEvent.NavigateUp -> output.navigateUp()
             is SearchUiEvent.PlayVideo -> output.playVideo(action.uri)
             is SearchUiEvent.OpenFolder -> output.openFolder(action.path)
-
             is SearchUiEvent.OnQueryChange -> onQueryChange(action.query)
             is SearchUiEvent.OnSearch -> onSearch(action.query)
             is SearchUiEvent.OnHistoryItemClick -> onHistoryItemClick(action.query)
@@ -115,33 +108,37 @@ class SearchViewModel @AssistedInject constructor(
     }
 
     private fun onQueryChange(query: String) {
-        stateInternal.update { it.copy(query = query, isSearching = query.isNotBlank()) }
+        stateInternal.update {
+            it.copy(
+                query = query,
+                isSearching = query.isNotBlank(),
+            )
+        }
         searchQuery.value = query
     }
 
     private fun onSearch(query: String) {
         if (query.isBlank()) return
-        viewModelScope.launch {
-            searchHistoryRepository.addSearchQuery(query)
-        }
+        viewModelScope.launch { searchHistoryRepository.addSearchQuery(query = query) }
     }
 
     private fun onHistoryItemClick(query: String) {
-        stateInternal.update { it.copy(query = query, isSearching = true) }
+        stateInternal.update {
+            it.copy(
+                query = query,
+                isSearching = true,
+            )
+        }
         searchQuery.value = query
-        onSearch(query)
+        onSearch(query = query)
     }
 
     private fun removeHistoryItem(query: String) {
-        viewModelScope.launch {
-            searchHistoryRepository.removeSearchQuery(query)
-        }
+        viewModelScope.launch { searchHistoryRepository.removeSearchQuery(query = query) }
     }
 
     private fun clearHistory() {
-        viewModelScope.launch {
-            searchHistoryRepository.clearHistory()
-        }
+        viewModelScope.launch { searchHistoryRepository.clearHistory() }
     }
 
     companion object {

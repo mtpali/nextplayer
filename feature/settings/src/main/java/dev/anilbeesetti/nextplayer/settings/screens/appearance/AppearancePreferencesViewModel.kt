@@ -2,10 +2,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.appearance
 
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
@@ -15,24 +11,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = AppearancePreferencesViewModel.Factory::class)
-class AppearancePreferencesViewModel @AssistedInject constructor(
+@KoinViewModel
+class AppearancePreferencesViewModel(
     private val preferencesRepository: PreferencesRepository,
-    @Assisted internal var output: Output,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<AppearancePreferencesUiState, AppearancePreferencesEvent>() {
 
-    data class Output(
-        val navigateUp: () -> Unit,
-    )
-
-    @AssistedFactory
-    interface Factory {
-        fun create(output: Output): AppearancePreferencesViewModel
-    }
+    data class Output(val navigateUp: () -> Unit)
 
     private val stateInternal = MutableStateFlow(
-        AppearancePreferencesUiState(
+        value = AppearancePreferencesUiState(
             preferences = preferencesRepository.applicationPreferences.value,
         ),
     )
@@ -51,24 +42,31 @@ class AppearancePreferencesViewModel @AssistedInject constructor(
             is AppearancePreferencesEvent.NavigateUp -> output.navigateUp()
 
             is AppearancePreferencesEvent.ShowDialog -> showDialog(action.value)
+
             is AppearancePreferencesEvent.ToggleDarkTheme -> toggleDarkTheme()
+
             is AppearancePreferencesEvent.UpdateThemeConfig -> updateThemeConfig(action.themeConfig)
+
             is AppearancePreferencesEvent.ToggleUseDynamicColors -> toggleUseDynamicColors()
-            is AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme -> toggleUseHighContrastDarkTheme()
+
+            is AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme ->
+                toggleUseHighContrastDarkTheme()
         }
     }
 
     private fun showDialog(value: AppearancePreferenceDialog?) {
-        stateInternal.update {
-            it.copy(showDialog = value)
-        }
+        stateInternal.update { it.copy(showDialog = value) }
     }
 
     private fun toggleDarkTheme() {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
                 it.copy(
-                    themeConfig = if (it.themeConfig == ThemeConfig.ON) ThemeConfig.OFF else ThemeConfig.ON,
+                    themeConfig = if (it.themeConfig == ThemeConfig.ON) {
+                        ThemeConfig.OFF
+                    } else {
+                        ThemeConfig.ON
+                    },
                 )
             }
         }

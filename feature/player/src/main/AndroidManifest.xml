@@ -10,7 +10,7 @@
             android:name=".PlayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:theme="@style/NextPlayer"
@@ -34,11 +34,6 @@
                 <data android:scheme="mmsh" />
                 <data android:scheme="httplive" />
                 <data android:scheme="udp" />
-                <data android:scheme="smb" />
-                <data android:scheme="ftp" />
-                <data android:scheme="sftp" />
-                <data android:scheme="webdav" />
-                <data android:scheme="webdavs" />
             </intent-filter>
 
             <!-- This filter captures protocols with type info -->
@@ -61,11 +56,6 @@
                 <data android:scheme="mmsh" />
                 <data android:scheme="httplive" />
                 <data android:scheme="udp" />
-                <data android:scheme="smb" />
-                <data android:scheme="ftp" />
-                <data android:scheme="sftp" />
-                <data android:scheme="webdav" />
-                <data android:scheme="webdavs" />
             </intent-filter>
 
             <intent-filter>

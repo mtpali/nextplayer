@@ -2,10 +2,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.audio
 
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
@@ -14,24 +10,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = AudioPreferencesViewModel.Factory::class)
-class AudioPreferencesViewModel @AssistedInject constructor(
+@KoinViewModel
+class AudioPreferencesViewModel(
     private val preferencesRepository: PreferencesRepository,
-    @Assisted internal var output: Output,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<AudioPreferencesUiState, AudioPreferencesUiEvent>() {
 
-    data class Output(
-        val navigateUp: () -> Unit,
-    )
-
-    @AssistedFactory
-    interface Factory {
-        fun create(output: Output): AudioPreferencesViewModel
-    }
+    data class Output(val navigateUp: () -> Unit)
 
     private val stateInternal = MutableStateFlow(
-        AudioPreferencesUiState(
+        value = AudioPreferencesUiState(
             preferences = preferencesRepository.playerPreferences.value,
         ),
     )
@@ -52,18 +43,22 @@ class AudioPreferencesViewModel @AssistedInject constructor(
             is AudioPreferencesUiEvent.NavigateUp -> output.navigateUp()
 
             is AudioPreferencesUiEvent.ShowDialog -> showDialog(action.value)
+
             is AudioPreferencesUiEvent.UpdateAudioLanguage -> updateAudioLanguage(action.value)
-            is AudioPreferencesUiEvent.TogglePauseOnHeadsetDisconnect -> togglePauseOnHeadsetDisconnect()
+
+            is AudioPreferencesUiEvent.TogglePauseOnHeadsetDisconnect ->
+                togglePauseOnHeadsetDisconnect()
+
             is AudioPreferencesUiEvent.ToggleShowSystemVolumePanel -> toggleShowSystemVolumePanel()
+
             is AudioPreferencesUiEvent.ToggleRequireAudioFocus -> toggleRequireAudioFocus()
+
             is AudioPreferencesUiEvent.ToggleVolumeBoost -> toggleVolumeBoost()
         }
     }
 
     private fun showDialog(value: AudioPreferenceDialog?) {
-        stateInternal.update {
-            it.copy(showDialog = value)
-        }
+        stateInternal.update { it.copy(showDialog = value) }
     }
 
     private fun updateAudioLanguage(value: String) {

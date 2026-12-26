@@ -3,10 +3,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.thumbnail
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.media.extensions.clearAllCache
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
@@ -17,25 +13,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
-@HiltViewModel(assistedFactory = ThumbnailPreferencesViewModel.Factory::class)
-class ThumbnailPreferencesViewModel @AssistedInject constructor(
+@KoinViewModel
+class ThumbnailPreferencesViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val imageLoader: ImageLoader,
-    @Assisted internal var output: Output,
+    @InjectedParam internal var output: Output,
 ) : MviViewModel<ThumbnailPreferencesUiState, ThumbnailPreferencesEvent>() {
 
-    data class Output(
-        val navigateUp: () -> Unit,
-    )
-
-    @AssistedFactory
-    interface Factory {
-        fun create(output: Output): ThumbnailPreferencesViewModel
-    }
+    data class Output(val navigateUp: () -> Unit)
 
     private val stateInternal = MutableStateFlow(
-        ThumbnailPreferencesUiState(
+        value = ThumbnailPreferencesUiState(
             preferences = preferencesRepository.applicationPreferences.value,
         ),
     )
@@ -52,7 +43,6 @@ class ThumbnailPreferencesViewModel @AssistedInject constructor(
     override fun onAction(action: ThumbnailPreferencesEvent) {
         when (action) {
             is ThumbnailPreferencesEvent.NavigateUp -> output.navigateUp()
-
             is ThumbnailPreferencesEvent.UpdateStrategy -> updateStrategy(action.strategy)
             is ThumbnailPreferencesEvent.UpdateFramePosition -> updateFramePosition(action.position)
         }

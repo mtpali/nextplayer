@@ -3,8 +3,11 @@ package dev.anilbeesetti.nextplayer.navigation
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistDetailRoute
+import androidx.navigation3.runtime.entryProvider
+import dev.anilbeesetti.nextplayer.settings.navigation.SettingsRoute
+import dev.anilbeesetti.nextplayer.settings.navigation.SubtitlePreferencesRoute
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TopLevelNavigationTest {
@@ -14,16 +17,14 @@ class TopLevelNavigationTest {
         assertEquals(
             listOf(
                 TopLevelDestination.MEDIA,
-                TopLevelDestination.PLAYLISTS,
                 TopLevelDestination.NETWORK,
-                TopLevelDestination.MORE,
             ),
             TopLevelDestination.entries,
         )
     }
 
     @Test
-    fun switchingTabsPreservesPlaylistDetailStack() {
+    fun switchingTabsPreservesSettingsStackNestedUnderHome() {
         val stacks = TopLevelDestination.entries.associate { destination ->
             destination.route to NavBackStack<NavKey>(destination.route)
         }
@@ -32,16 +33,37 @@ class TopLevelNavigationTest {
             backStacks = stacks,
             selectedIndexState = mutableIntStateOf(0),
         )
-        val playlistStack = stacks.getValue(TopLevelDestination.PLAYLISTS.route)
+        val mediaStack = stacks.getValue(TopLevelDestination.MEDIA.route)
 
-        state.switchTo(TopLevelDestination.PLAYLISTS.route)
-        playlistStack += PlaylistDetailRoute(7)
+        mediaStack += SettingsRoute
+        mediaStack += SubtitlePreferencesRoute
+        state.switchTo(TopLevelDestination.NETWORK.route)
         state.switchTo(TopLevelDestination.MEDIA.route)
-        state.switchTo(TopLevelDestination.PLAYLISTS.route)
 
         assertEquals(
-            listOf(TopLevelDestination.PLAYLISTS.route, PlaylistDetailRoute(7)),
+            listOf(
+                TopLevelDestination.MEDIA.route,
+                SettingsRoute,
+                SubtitlePreferencesRoute,
+            ),
             state.currentStack,
+        )
+    }
+
+    @Test
+    fun restoringARemovedTabReturnsToHome() {
+        val stacks = TopLevelDestination.entries.associate { destination ->
+            destination.route to NavBackStack<NavKey>(destination.route)
+        }
+        val state = TopLevelNavState(
+            destinations = TopLevelDestination.entries,
+            backStacks = stacks,
+            selectedIndexState = mutableIntStateOf(2),
+        )
+
+        assertEquals(
+            TopLevelDestination.MEDIA.route,
+            state.topLevelRoute,
         )
     }
 
@@ -53,11 +75,16 @@ class TopLevelNavigationTest {
         val state = TopLevelNavState(
             destinations = TopLevelDestination.entries,
             backStacks = stacks,
-            selectedIndexState = mutableIntStateOf(0),
+            selectedIndexState = mutableIntStateOf(value = 0),
         )
+        val provider = entryProvider<NavKey> {
+            TopLevelDestination.entries.forEach { destination ->
+                entry(key = destination.route) {}
+            }
+        }
         for (dest in TopLevelDestination.entries) {
-            assert(state.topLevelContentKeys.contains(dest.route))
-            assert(state.topLevelContentKeys.contains(Pair("${dest.route}", "${dest.route::class}")))
+            assertTrue(state.topLevelContentKeys.contains(dest.route))
+            assertTrue(state.topLevelContentKeys.contains(provider(dest.route).contentKey))
         }
     }
 }

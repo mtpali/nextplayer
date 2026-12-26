@@ -1,6 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.model
 
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 
 /** Player-service recovery state exposed to the controller while handling a decoder failure. */
 enum class DecoderRecoveryStatus {
@@ -25,4 +25,9 @@ data class DecoderServiceState(
     val videoMode: DecoderMode? = null,
     val audioMode: DecoderMode? = null,
     val recoveryState: DecoderRecoveryState = DecoderRecoveryState(),
+    val videoDynamicRange: VideoDynamicRange? = null,
+    val canToggleHdr: Boolean = false,
+    val outputDynamicRange: VideoDynamicRange? = null,
+    val hdrEnabled: Boolean = true,
+    val hdrSwitchInProgress: Boolean = false,
 )

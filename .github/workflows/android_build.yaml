@@ -28,8 +28,18 @@ jobs:
           validate-wrappers: true
           gradle-home-cache-cleanup: true
 
-      - name: Build Project with gradle
-        run: ./gradlew assembleDebug
+      - name: Build ARM64 minified APK
+        run: ./gradlew :app:assembleRelease-with-debug-signing
+
+      - name: Verify the single ARM64 APK and R8 output
+        run: |
+          set -eu
+          out=app/build/outputs
+          apk="$out/apk/release-with-debug-signing/app-arm64-v8a-release-with-debug-signing.apk"
+          test -s "$out/mapping/release-with-debug-signing/mapping.txt"
+          test "$(find "$out/apk" -name '*.apk' | wc -l)" -eq 1
+          test "$(unzip -Z1 "$apk" | awk -F/ '/^lib\/.*\.so$/ {print $2}' | sort -u)" = arm64-v8a
+          sha256sum "$apk"
 
       - name: Run Local Tests
         run: ./gradlew test
@@ -37,32 +47,12 @@ jobs:
       - name: Lint Checks
         run: ./gradlew ktlintCheck
 
-        # Upload all build artifacts in separate steps. This can be shortened once https://github.com/actions/upload-artifact/pull/354 is merged.
-      - name: Upload artifact nextplayer-universal-debug.apk
+      - name: Upload Player ARM64 APK
         uses: actions/upload-artifact@v7
         with:
-          name: nextplayer-universal-debug.apk
-          path: ./app/build/outputs/apk/debug/app-universal-debug.apk
-      - name: Upload artifact nextplayer-arm64-v8a-debug.apk
-        uses: actions/upload-artifact@v7
-        with:
-          name: nextplayer-arm64-v8a-debug.apk
-          path: ./app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
-      - name: Upload artifact nextplayer-armeabi-v7a-debug.apk
-        uses: actions/upload-artifact@v7
-        with:
-          name: nextplayer-armeabi-v7a-debug.apk
-          path: ./app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
-      - name: Upload artifact nextplayer-x86_64-debug.apk
-        uses: actions/upload-artifact@v7
-        with:
-          name: nextplayer-x86_64-debug.apk
-          path: ./app/build/outputs/apk/debug/app-x86_64-debug.apk
-      - name: Upload artifact nextplayer-x86-debug.apk
-        uses: actions/upload-artifact@v7
-        with:
-          name: nextplayer-x86-debug.apk
-          path: ./app/build/outputs/apk/debug/app-x86-debug.apk
+          if-no-files-found: error
+          name: Player-arm64-v8a
+          path: ./app/build/outputs/apk/release-with-debug-signing/app-arm64-v8a-release-with-debug-signing.apk
 
       - name: Upload build reports
         if: always()
